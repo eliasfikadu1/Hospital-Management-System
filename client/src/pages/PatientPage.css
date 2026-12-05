@@ -1,0 +1,149 @@
+.patient-page {
+  min-height: 100vh;
+  padding: 30px;
+  background: #f3f7fc;
+  color: #17324d;
+  font-family: Arial, sans-serif;
+}
+
+.patient-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+.patient-header h1 {
+  margin: 0 0 8px;
+  color: #123c69;
+}
+
+.patient-header p {
+  color: #718096;
+}
+
+.back-btn {
+  background: #123c69;
+  color: white;
+  padding: 12px 18px;
+  border-radius: 8px;
+  text-decoration: none;
+}
+
+.patient-card {
+  background: white;
+  padding: 25px;
+  margin-bottom: 25px;
+  border-radius: 12px;
+  box-shadow: 0 3px 15px #17324d12;
+}
+
+.patient-card h2 {
+  color: #123c69;
+  margin-top: 0;
+}
+
+.patient-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18px;
+}
+
+.patient-form-grid div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.patient-form-grid label {
+  font-weight: 600;
+}
+
+.patient-form-grid input,
+.patient-form-grid select,
+.patient-list-header input {
+  padding: 12px;
+  border: 1px solid #d5dfeb;
+  border-radius: 7px;
+  outline: none;
+  font-size: 14px;
+}
+
+.patient-form-grid input:focus,
+.patient-form-grid select:focus {
+  border-color: #1685d1;
+}
+
+.full-width {
+  grid-column: 1 / -1;
+}
+
+.save-patient-btn {
+  margin-top: 20px;
+  padding: 13px 24px;
+  border: none;
+  border-radius: 7px;
+  background: #087fce;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.patient-list-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.patient-table-wrapper {
+  overflow-x: auto;
+}
+
+.patient-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 650px;
+}
+
+.patient-table th,
+.patient-table td {
+  padding: 14px;
+  text-align: left;
+  border-bottom: 1px solid #e5edf5;
+}
+
+.patient-table th {
+  background: #eaf3fc;
+  color: #123c69;
+}
+
+.patient-message {
+  padding: 12px;
+  margin-bottom: 15px;
+  background: #e4f7ec;
+  color: #187343;
+  border-radius: 7px;
+}
+
+@media (max-width: 650px) {
+  .patient-page {
+    padding: 15px;
+  }
+
+  .patient-header,
+  .patient-list-header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .patient-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .full-width {
+    grid-column: auto;
+  }
+}

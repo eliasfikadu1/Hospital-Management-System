@@ -1,0 +1,90 @@
+.appointment-page {
+  min-height: 100vh;
+  padding: 30px;
+  background: #f4f7fb;
+  color: #172554;
+}
+
+.appointment-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+.appointment-header h1 {
+  margin-bottom: 8px;
+}
+
+.appointment-header p {
+  color: #64748b;
+}
+
+.appointment-card {
+  background: white;
+  padding: 25px;
+  border-radius: 12px;
+  margin-bottom: 25px;
+  box-shadow: 0 3px 12px rgba(0,0,0,.05);
+}
+
+.appointment-card h2 {
+  margin-bottom: 20px;
+}
+
+.appointment-card form {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 15px;
+}
+
+.appointment-card input,
+.appointment-card select {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #dbe3ee;
+  border-radius: 7px;
+}
+
+.appointment-card button {
+  padding: 12px;
+  border: none;
+  border-radius: 7px;
+  background: #2563eb;
+  color: white;
+  cursor: pointer;
+}
+
+.appointment-table-wrapper {
+  overflow-x: auto;
+}
+
+.appointment-card table {
+  width: 100%;
+  min-width: 750px;
+  border-collapse: collapse;
+}
+
+.appointment-card th,
+.appointment-card td {
+  padding: 14px;
+  border-bottom: 1px solid #e5e7eb;
+  text-align: left;
+}
+
+.appointment-card th {
+  background: #eff6ff;
+  color: #1e40af;
+}
+
+@media (max-width: 600px) {
+  .appointment-page {
+    padding: 15px;
+  }
+
+  .appointment-card form {
+    grid-template-columns: 1fr;
+  }
+}

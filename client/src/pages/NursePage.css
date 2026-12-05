@@ -1,0 +1,114 @@
+.nurse-page {
+  padding: 30px;
+  background: #f4f7fb;
+  min-height: 100vh;
+  color: #172554;
+}
+
+.nurse-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 25px;
+  flex-wrap: wrap;
+  gap: 15px;
+}
+
+.nurse-header h1 {
+  font-size: 28px;
+  margin-bottom: 8px;
+}
+
+.nurse-header p {
+  color: #64748b;
+}
+
+.nurse-form-card,
+.nurse-table-card {
+  background: white;
+  padding: 25px;
+  border-radius: 12px;
+  margin-bottom: 25px;
+  box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+}
+
+.nurse-form-card h2,
+.nurse-table-card h2 {
+  margin-bottom: 20px;
+}
+
+.nurse-form-card form {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 15px;
+}
+
+.nurse-form-card input,
+.nurse-form-card select,
+.nurse-search {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #dbe3ee;
+  border-radius: 7px;
+  outline: none;
+}
+
+.nurse-form-card input:focus,
+.nurse-form-card select:focus {
+  border-color: #2563eb;
+}
+
+.nurse-form-card button,
+.nurse-table-card button {
+  padding: 11px 17px;
+  background: #2563eb;
+  color: white;
+  border: none;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.nurse-table-card button {
+  margin: 3px;
+}
+
+.nurse-table-card button:last-child {
+  background: #dc2626;
+}
+
+.nurse-search {
+  margin-bottom: 20px;
+  max-width: 400px;
+}
+
+.nurse-table-wrapper {
+  overflow-x: auto;
+}
+
+.nurse-table-card table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 750px;
+}
+
+.nurse-table-card th,
+.nurse-table-card td {
+  padding: 14px;
+  border-bottom: 1px solid #e5e7eb;
+  text-align: left;
+}
+
+.nurse-table-card th {
+  background: #eff6ff;
+  color: #1e40af;
+}
+
+@media (max-width: 600px) {
+  .nurse-page {
+    padding: 15px;
+  }
+
+  .nurse-form-card form {
+    grid-template-columns: 1fr;
+  }
+}

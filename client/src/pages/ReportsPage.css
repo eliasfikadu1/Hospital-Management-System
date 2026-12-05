@@ -1,0 +1,157 @@
+.reports-page {
+  padding: 25px;
+  background: #f4f7fc;
+  min-height: 100vh;
+}
+
+.reports-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 30px;
+  gap: 15px;
+}
+
+.reports-header h1 {
+  color: #172554;
+  font-size: 28px;
+  margin-bottom: 8px;
+}
+
+.reports-header p {
+  color: #64748b;
+}
+
+.reports-header button {
+  background: #2563eb;
+  color: white;
+  border: none;
+  padding: 12px 20px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.reports-header button:hover {
+  background: #1d4ed8;
+}
+
+.reports-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+}
+
+.report-card {
+  background: white;
+  padding: 22px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+}
+
+.report-icon {
+  width: 50px;
+  height: 50px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.report-icon svg {
+  width: 25px;
+  height: 25px;
+}
+
+.report-icon.blue {
+  background: #dbeafe;
+  color: #2563eb;
+}
+
+.report-icon.green {
+  background: #dcfce7;
+  color: #16a34a;
+}
+
+.report-icon.purple {
+  background: #f3e8ff;
+  color: #9333ea;
+}
+
+.report-icon.orange {
+  background: #ffedd5;
+  color: #ea580c;
+}
+
+.report-icon.pink {
+  background: #fce7f3;
+  color: #db2777;
+}
+
+.report-icon.teal {
+  background: #ccfbf1;
+  color: #0d9488;
+}
+
+.report-card p {
+  color: #64748b;
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+
+.report-card h2 {
+  color: #172554;
+  font-size: 22px;
+}
+
+.reports-bottom {
+  background: white;
+  padding: 25px;
+  margin-top: 25px;
+  border-radius: 12px;
+  box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+}
+
+.reports-bottom h2 {
+  color: #172554;
+  margin-bottom: 18px;
+}
+
+.reports-bottom p {
+  color: #475569;
+  margin: 12px 0;
+}
+
+.reports-message,
+.reports-error {
+  padding: 30px;
+  text-align: center;
+  color: #2563eb;
+}
+
+.reports-error {
+  color: #dc2626;
+}
+
+@media (max-width: 1000px) {
+  .reports-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .reports-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .reports-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .reports-header h1 {
+    font-size: 23px;
+  }
+}

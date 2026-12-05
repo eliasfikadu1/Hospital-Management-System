@@ -1,0 +1,16 @@
+node_modules/
+.env
+dist/
+build/
+node_modules/
+.env
+server/.env
+client/.env
+dist/
+build/
+node_modules/
+**/node_modules/
+.env
+**/.env
+dist/
+build/

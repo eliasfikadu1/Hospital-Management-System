@@ -1,0 +1,158 @@
+.medical-record-page {
+  padding: 25px;
+  min-height: 100vh;
+  background: #f4f7fb;
+  color: #26364a;
+}
+
+.medical-record-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+.medical-record-header h1 {
+  color: #12345a;
+  margin-bottom: 8px;
+}
+
+.medical-record-header p {
+  color: #718096;
+}
+
+.record-count {
+  background: #1565c0;
+  color: white;
+  padding: 12px 18px;
+  border-radius: 8px;
+}
+
+.medical-record-form,
+.medical-record-table {
+  background: white;
+  padding: 25px;
+  border-radius: 12px;
+  margin-bottom: 25px;
+  box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+}
+
+.medical-record-form h2,
+.medical-record-table h2 {
+  color: #12345a;
+  margin-bottom: 20px;
+}
+
+.medical-record-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+}
+
+.medical-record-grid label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.medical-record-grid input,
+.medical-record-grid select,
+.medical-record-grid textarea {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #d5deea;
+  border-radius: 7px;
+  outline: none;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+.medical-record-grid input:focus,
+.medical-record-grid select:focus,
+.medical-record-grid textarea:focus {
+  border-color: #1565c0;
+}
+
+.medical-record-grid textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+
+.record-full-width {
+  grid-column: 1 / -1;
+}
+
+.record-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.record-actions button,
+.edit-record,
+.delete-record {
+  border: none;
+  padding: 10px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  color: white;
+}
+
+.record-actions button {
+  background: #1565c0;
+}
+
+.record-actions .cancel-record {
+  background: #64748b;
+}
+
+.record-table-scroll {
+  overflow-x: auto;
+}
+
+.medical-record-table table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 650px;
+}
+
+.medical-record-table th,
+.medical-record-table td {
+  padding: 14px;
+  border-bottom: 1px solid #e5eaf0;
+  text-align: left;
+}
+
+.medical-record-table th {
+  background: #12345a;
+  color: white;
+}
+
+.edit-record {
+  background: #159b73;
+  margin-right: 7px;
+}
+
+.delete-record {
+  background: #dc3545;
+}
+
+@media (max-width: 768px) {
+  .medical-record-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .medical-record-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .record-full-width {
+    grid-column: auto;
+  }
+
+  .medical-record-page {
+    padding: 12px;
+  }
+}

@@ -1,0 +1,156 @@
+.laboratory-page {
+  padding: 30px;
+  background: #f4f7fb;
+  min-height: 100vh;
+  font-family: Arial, sans-serif;
+}
+
+.laboratory-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 25px;
+  gap: 15px;
+}
+
+.laboratory-header h1 {
+  color: #123c69;
+  margin-bottom: 8px;
+}
+
+.laboratory-header p {
+  color: #64748b;
+}
+
+.lab-back-btn {
+  background: #123c69;
+  color: white;
+  padding: 12px 18px;
+  border-radius: 7px;
+  text-decoration: none;
+}
+
+.lab-card {
+  background: white;
+  padding: 25px;
+  border-radius: 12px;
+  margin-bottom: 25px;
+  box-shadow: 0 3px 15px rgba(0,0,0,0.06);
+}
+
+.lab-card h2 {
+  color: #123c69;
+  margin-bottom: 20px;
+}
+
+.lab-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+}
+
+.lab-form-grid label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.lab-form-grid input,
+.lab-form-grid select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  box-sizing: border-box;
+}
+
+.lab-save-btn {
+  background: #087e8b;
+  color: white;
+  padding: 13px 22px;
+  border: none;
+  border-radius: 7px;
+  margin-top: 22px;
+  cursor: pointer;
+}
+
+.lab-table-wrapper {
+  overflow-x: auto;
+}
+
+.lab-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 750px;
+}
+
+.lab-table th,
+.lab-table td {
+  padding: 14px;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+}
+
+.lab-table th {
+  background: #eaf2fa;
+  color: #123c69;
+}
+
+.lab-completed {
+  background: #dcfce7;
+  color: #166534;
+  padding: 6px 10px;
+  border-radius: 15px;
+}
+
+.lab-pending {
+  background: #fef3c7;
+  color: #92400e;
+  padding: 6px 10px;
+  border-radius: 15px;
+}
+
+.lab-actions {
+  display: flex;
+  gap: 7px;
+}
+
+.lab-edit-btn,
+.lab-delete-btn {
+  padding: 8px 12px;
+  border: none;
+  border-radius: 5px;
+  color: white;
+  cursor: pointer;
+}
+
+.lab-edit-btn {
+  background: #2563eb;
+}
+
+.lab-delete-btn {
+  background: #dc2626;
+}
+
+.lab-message {
+  padding: 12px;
+  margin-bottom: 18px;
+  background: #e0f2fe;
+  color: #075985;
+  border-radius: 7px;
+}
+
+@media (max-width: 650px) {
+  .laboratory-page {
+    padding: 15px;
+  }
+
+  .laboratory-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .lab-form-grid {
+    grid-template-columns: 1fr;
+  }
+}

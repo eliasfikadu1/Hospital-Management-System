@@ -1,0 +1,81 @@
+.prescription-page {
+  padding: 30px;
+  background: #f4f7fb;
+  min-height: 100vh;
+  font-family: Arial, sans-serif;
+}
+
+.prescription-page h1 {
+  color: #123b68;
+  margin-bottom: 8px;
+}
+
+.prescription-page p {
+  color: #64748b;
+  margin-bottom: 25px;
+}
+
+.prescription-form,
+.prescription-table {
+  background: white;
+  padding: 25px;
+  border-radius: 12px;
+  margin-bottom: 25px;
+  box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+}
+
+.prescription-form h2,
+.prescription-table h2 {
+  color: #123b68;
+  margin-bottom: 20px;
+}
+
+.prescription-form input,
+.prescription-form select,
+.prescription-form textarea {
+  width: 100%;
+  padding: 12px;
+  margin-bottom: 15px;
+  border: 1px solid #d1dbe8;
+  border-radius: 7px;
+  box-sizing: border-box;
+}
+
+.prescription-form button {
+  background: #1769aa;
+  color: white;
+  border: none;
+  padding: 12px 25px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.prescription-table {
+  overflow-x: auto;
+}
+
+.prescription-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.prescription-table th,
+.prescription-table td {
+  padding: 13px;
+  border-bottom: 1px solid #e5eaf0;
+  text-align: left;
+}
+
+.prescription-table th {
+  background: #eaf2fa;
+  color: #123b68;
+}
+
+.delete-btn {
+  background: #dc3545;
+  color: white;
+  border: none;
+  padding: 8px 13px;
+  border-radius: 5px;
+  cursor: pointer;
+}

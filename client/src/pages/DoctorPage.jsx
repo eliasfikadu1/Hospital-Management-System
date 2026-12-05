@@ -1,0 +1,347 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import {
+  UserPlus, Search, Edit, Trash2, Eye, X, ArrowLeft
+} from "lucide-react";
+import "./DoctorPage.css";
+
+const API = "http://localhost:5000/api/doctors";
+
+export default function DoctorPage() {
+  const [doctors, setDoctors] = useState([]);
+  const [search, setSearch] = useState("");
+  const [editingId, setEditingId] = useState(null);
+  const [selectedDoctor, setSelectedDoctor] = useState(null);
+
+  const emptyForm = {
+    full_name: "",
+    gender: "",
+    specialization: "",
+    department: "",
+    phone: "",
+    email: "",
+    address: ""
+  };
+
+  const [form, setForm] = useState(emptyForm);
+
+  const fetchDoctors = async () => {
+    try {
+      const response = await fetch(API);
+      if (!response.ok) throw new Error("Failed to load doctors");
+      const data = await response.json();
+      setDoctors(data);
+    } catch (error) {
+      console.error(error);
+      alert("Doctors could not be loaded. Check backend server.");
+    }
+  };
+
+  useEffect(() => {
+    fetchDoctors();
+  }, []);
+
+  const handleChange = (e) => {
+    setForm({ ...form, [e.target.name]: e.target.value });
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    try {
+      const url = editingId ? `${API}/${editingId}` : API;
+      const method = editingId ? "PUT" : "POST";
+
+      const response = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form)
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        alert(result.message || "Operation failed");
+        return;
+      }
+
+      alert(editingId ? "Doctor updated successfully!" : "Doctor registered successfully!");
+      setForm(emptyForm);
+      setEditingId(null);
+      fetchDoctors();
+    } catch (error) {
+      console.error(error);
+      alert("Server connection failed.");
+    }
+  };
+
+  const handleEdit = (doctor) => {
+    setForm({
+      full_name: doctor.full_name || "",
+      gender: doctor.gender || "",
+      specialization: doctor.specialization || "",
+      department: doctor.department || "",
+      phone: doctor.phone || "",
+      email: doctor.email || "",
+      address: doctor.address || ""
+    });
+
+    setEditingId(doctor.id);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleDelete = async (id) => {
+    if (!window.confirm("Are you sure you want to delete this doctor?")) return;
+
+    try {
+      const response = await fetch(`${API}/${id}`, {
+        method: "DELETE"
+      });
+
+      if (!response.ok) {
+        alert("Doctor could not be deleted.");
+        return;
+      }
+
+      alert("Doctor deleted successfully!");
+      fetchDoctors();
+    } catch (error) {
+      console.error(error);
+      alert("Server connection failed.");
+    }
+  };
+
+  const filteredDoctors = doctors.filter((doctor) =>
+    [
+      doctor.full_name,
+      doctor.specialization,
+      doctor.department,
+      doctor.phone
+    ].some((value) =>
+      String(value || "").toLowerCase().includes(search.toLowerCase())
+    )
+  );
+
+  return (
+    <div className="doctor-page">
+      <div className="doctor-header">
+        <div>
+          <Link to="/dashboard" className="doctor-back">
+            <ArrowLeft size={18} /> Back to Dashboard
+          </Link>
+          <h1>Doctor Management</h1>
+          <p>Register and manage hospital doctors</p>
+        </div>
+
+        <div className="doctor-total">
+          Total Doctors: <strong>{doctors.length}</strong>
+        </div>
+      </div>
+
+      <section className="doctor-form-card">
+        <h2>
+          <UserPlus size={21} />
+          {editingId ? "Update Doctor" : "Register New Doctor"}
+        </h2>
+
+        <form onSubmit={handleSubmit}>
+          <div className="doctor-form-grid">
+          <label>
+              Full Name *
+              <input
+                name="full_name"
+                value={form.full_name}
+                onChange={handleChange}
+                placeholder="Enter full name"
+                required
+              />
+            </label>
+
+            <label>
+              Gender
+              <select name="gender" value={form.gender} onChange={handleChange}>
+                <option value="">Select Gender</option>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+              </select>
+            </label>
+
+            <label>
+              Specialization *
+              <input
+                name="specialization"
+                value={form.specialization}
+                onChange={handleChange}
+                placeholder="e.g. Cardiologist"
+                required
+              />
+            </label>
+
+            <label>
+              Department
+              <input
+                name="department"
+                value={form.department}
+                onChange={handleChange}
+                placeholder="e.g. Cardiology"
+              />
+            </label>
+
+            <label>
+              Phone
+              <input
+                name="phone"
+                value={form.phone}
+                onChange={handleChange}
+                placeholder="Phone number"
+              />
+            </label>
+
+            <label>
+              Email
+              <input
+                type="email"
+                name="email"
+                value={form.email}
+                onChange={handleChange}
+                placeholder="doctor@email.com"
+              />
+            </label>
+
+            <label className="doctor-full-width">
+              Address
+              <input
+                name="address"
+                value={form.address}
+                onChange={handleChange}
+                placeholder="Enter address"
+              />
+            </label>
+          </div>
+
+          <div className="doctor-form-actions">
+            <button type="submit" className="doctor-submit">
+              {editingId ? "Update Doctor" : "Register Doctor"}
+            </button>
+
+            {editingId && (
+              <button
+                type="button"
+                className="doctor-cancel"
+                onClick={() => {
+                  setEditingId(null);
+                  setForm(emptyForm);
+                }}
+              >
+                Cancel
+              </button>
+            )}
+          </div>
+        </form>
+      </section>
+
+      <section className="doctor-list-card">
+        <div className="doctor-list-heading">
+          <h2>Doctors List</h2>
+
+          <div className="doctor-search">
+            <Search size={18} />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search doctor..."
+            />
+          </div>
+        </div>
+
+        <div className="doctor-table-wrapper">
+          <table className="doctor-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Full Name</th>
+                <th>Specialization</th>
+                <th>Department</th>
+                <th>Phone</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {filteredDoctors.map((doctor, index) => (
+                <tr key={doctor.id}>
+                  <td>{index + 1}</td>
+                  <td>{doctor.full_name}</td>
+                  <td>{doctor.specialization}</td>
+                  <td>{doctor.department || "-"}</td>
+                  <td>{doctor.phone || "-"}</td>
+                  <td>
+                    <div className="doctor-actions">
+                      <button
+                        title="View"
+                        onClick={() => setSelectedDoctor(doctor)}
+                      >
+                        <Eye size={17} />
+                      </button>
+                      <button
+                        title="Edit"
+                        onClick={() => handleEdit(doctor)}
+                      >
+                        <Edit size={17} />
+                      </button>
+
+                      <button
+                        title="Delete"
+                        className="doctor-delete"
+                        onClick={() => handleDelete(doctor.id)}
+                      >
+                        <Trash2 size={17} />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+
+              {filteredDoctors.length === 0 && (
+                <tr>
+                  <td colSpan="6" className="doctor-empty">
+                    No doctors found.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {selectedDoctor && (
+        <div className="doctor-modal-overlay">
+          <div className="doctor-modal">
+            <button
+              className="doctor-modal-close"
+              onClick={() => setSelectedDoctor(null)}
+            >
+              <X size={20} />
+            </button>
+
+            <h2>Doctor Details</h2>
+
+            {[
+              ["Full Name", selectedDoctor.full_name],
+              ["Gender", selectedDoctor.gender],
+              ["Specialization", selectedDoctor.specialization],
+              ["Department", selectedDoctor.department],
+              ["Phone", selectedDoctor.phone],
+              ["Email", selectedDoctor.email],
+              ["Address", selectedDoctor.address]
+            ].map(([label, value]) => (
+              <p key={label}>
+                <strong>{label}:</strong> {value || "-"}
+              </p>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
