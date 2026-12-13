@@ -5,7 +5,7 @@ import {
 } from "lucide-react";
 import "./DoctorPage.css";
 
-const API = "http://localhost:5000/api/doctors";
+const API = "/api/doctors";
 
 export default function DoctorPage() {
   const [doctors, setDoctors] = useState([]);

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import "./AppointmentPage.css";
 
-const API_URL = "http://localhost:5000/api/appointments";
+const API_URL = "/api/appointments";
 
 function AppointmentPage() {
   const [appointments, setAppointments] = useState([]);
@@ -34,8 +34,8 @@ function AppointmentPage() {
   const fetchOptions = async () => {
     try {
       const [patientRes, doctorRes] = await Promise.all([
-        fetch("http://localhost:5000/api/patients"),
-        fetch("http://localhost:5000/api/doctors"),
+        fetch("/api/patients"),
+        fetch("/api/doctors"),
       ]);
 
       if (!patientRes.ok || !doctorRes.ok) {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import "./BillingPage.css";
 
-const API_URL = "http://localhost:5000/api";
+const API_URL = "/api";
 
 function BillingPage() {
   const [bills, setBills] = useState([]);

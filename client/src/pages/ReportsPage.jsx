@@ -12,7 +12,7 @@ import {
 
 import "./ReportsPage.css";
 
-const API_URL = "http://localhost:5000/api/reports";
+const API_URL = "/api/reports";
 
 function ReportsPage() {
   const [reports, setReports] = useState(null);

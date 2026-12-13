@@ -14,7 +14,7 @@ import {
 
 import "./RegisterPage.css";
 
-const API_URL = "http://localhost:5000/api/auth/register";
+const API_URL = "/api/auth/register";
 
 export default function RegisterPage() {
   const navigate = useNavigate();

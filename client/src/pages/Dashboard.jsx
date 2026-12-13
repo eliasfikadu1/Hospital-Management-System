@@ -40,7 +40,7 @@ export default function Dashboard() {
   const user = JSON.parse(localStorage.getItem("user") || "null");
 
   useEffect(() => {
-    fetch("http://localhost:5000/api/dashboard")
+    fetch("/api/dashboard")
       .then((res) => {
         if (!res.ok) {
           throw new Error("Failed to fetch dashboard data");

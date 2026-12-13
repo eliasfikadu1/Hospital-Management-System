@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import "./LaboratoryPage.css";
 
-const API_URL = "http://localhost:5000/api";
+const API_URL = "/api";
 
 function LaboratoryPage() {
   const [patients, setPatients] = useState([]);

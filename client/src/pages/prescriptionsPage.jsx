@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import "./PrescriptionsPage.css";
 
-const API_URL = "http://localhost:5000/api";
+const API_URL = "/api";
 
 const emptyForm = {
   patient_id: "",
