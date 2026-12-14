@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import "./PrescriptionsPage.css";
+import "./prescriptionsPage.css";
 
 const API_URL = "/api";
 
