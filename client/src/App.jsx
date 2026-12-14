@@ -13,7 +13,7 @@ import PatientPage from "./pages/PatientPage";
 import NursePage from "./pages/NursePage";
 import AppointmentPage from "./pages/AppointmentPage";
 import MedicalRecordsPage from "./pages/MedicalRecordsPage";
-import PrescriptionPage from "./pages/PrescriptionsPage";
+import PrescriptionPage from "./pages/prescriptionsPage";
 import LaboratoryPage from "./pages/LaboratoryPage";
 import BillingPage from "./pages/BillingPage";
 import ReportsPage from "./pages/ReportsPage";
