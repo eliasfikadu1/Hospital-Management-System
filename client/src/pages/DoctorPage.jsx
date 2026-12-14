@@ -23,20 +23,22 @@ export default function DoctorPage() {
     address: ""
   };
 
-  const [form, setForm] = useState(emptyForm);
+ const fetchDoctors = async () => {
+  try {
+    const response = await fetch(API_URL);
 
-  const fetchDoctors = async () => {
-    try {
-      const response = await fetch(API);
-      if (!response.ok) throw new Error("Failed to load doctors");
-      const data = await response.json();
-      setDoctors(data);
-    } catch (error) {
-      console.error(error);
-      alert("Doctors could not be loaded. Check backend server.");
+    if (!response.ok) {
+      throw new Error("Failed to load doctors");
     }
-  };
 
+    const data = await response.json();
+    setDoctors(Array.isArray(data) ? data : []);
+
+  } catch (error) {
+    console.error("Fetch Doctors Error:", error);
+    alert("Doctors could not be loaded.");
+  }
+};
   useEffect(() => {
     fetchDoctors();
   }, []);
@@ -44,37 +46,46 @@ export default function DoctorPage() {
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
+const handleSubmit = async (e) => {
+  e.preventDefault();
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  try {
+    const url = editingId
+      ? `${API_URL}/${editingId}`
+      : API_URL;
 
-    try {
-      const url = editingId ? `${API}/${editingId}` : API;
-      const method = editingId ? "PUT" : "POST";
+    const method = editingId ? "PUT" : "POST";
 
-      const response = await fetch(url, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form)
-      });
+    const response = await fetch(url, {
+      method,
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(form)
+    });
 
-      const result = await response.json();
+    const result = await response.json();
 
-      if (!response.ok) {
-        alert(result.message || "Operation failed");
-        return;
-      }
-
-      alert(editingId ? "Doctor updated successfully!" : "Doctor registered successfully!");
-      setForm(emptyForm);
-      setEditingId(null);
-      fetchDoctors();
-    } catch (error) {
-      console.error(error);
-      alert("Server connection failed.");
+    if (!response.ok) {
+      alert(result.message || "Operation failed");
+      return;
     }
-  };
 
+    alert(
+      editingId
+        ? "Doctor updated successfully!"
+        : "Doctor registered successfully!"
+    );
+
+    setForm(emptyForm);
+    setEditingId(null);
+    await fetchDoctors();
+
+  } catch (error) {
+    console.error("Submit Error:", error);
+    alert("Server connection failed.");
+  }
+};
   const handleEdit = (doctor) => {
     setForm({
       full_name: doctor.full_name || "",
@@ -94,9 +105,9 @@ export default function DoctorPage() {
     if (!window.confirm("Are you sure you want to delete this doctor?")) return;
 
     try {
-      const response = await fetch(`${API}/${id}`, {
-        method: "DELETE"
-      });
+   const response = await fetch(`${API_URL}/${id}`, {
+  method: "DELETE"
+});
 
       if (!response.ok) {
         alert("Doctor could not be deleted.");
