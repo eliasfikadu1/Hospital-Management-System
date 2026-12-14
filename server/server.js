@@ -19,7 +19,7 @@ const app = express();
 app.use(cors({
   origin: [
     "http://localhost:5173",
-    "https://YOUR-VERCEL-DOMAIN.vercel.app"
+    "https://hospital-management-system-six-sage.vercel.app"
   ]
 }));
 app.use(express.json());
