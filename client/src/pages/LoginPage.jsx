@@ -11,7 +11,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import "./LoginPage.css";
 
-const API_URL = "/api/auth/login";
+const API_URL = "https://hospital-management-system-9s87.onrender.com/api/auth/login";
 
 export default function LoginPage() {
   const navigate = useNavigate();

@@ -14,7 +14,7 @@ import {
 
 import "./RegisterPage.css";
 
-const API_URL = "/api/auth/register";
+const API_URL = "https://hospital-management-system-9s87.onrender.com/api/auth/register";
 
 export default function RegisterPage() {
   const navigate = useNavigate();
