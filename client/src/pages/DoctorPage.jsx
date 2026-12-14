@@ -4,8 +4,8 @@ import {
   UserPlus, Search, Edit, Trash2, Eye, X, ArrowLeft
 } from "lucide-react";
 import "./DoctorPage.css";
-
-const API = "/api/doctors";
+const API_URL =
+  "https://hospital-management-system-9s87.onrender.com/api/doctors";
 
 export default function DoctorPage() {
   const [doctors, setDoctors] = useState([]);
