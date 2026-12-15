@@ -20,10 +20,10 @@ router.get("/", async (req, res) => {
     const [results] = await db.query(sql);
     res.status(200).json(results);
   } catch (err) {
-    console.error("Fetch Medical Records Error:", err);
+    console.error("MEDICAL RECORDS ERROR:", err);
     res.status(500).json({
       message: "Failed to fetch medical records",
-      error: err.message
+      error: err.message || err.code || "Unknown database error"
     });
   }
 });
@@ -32,13 +32,8 @@ router.get("/", async (req, res) => {
 router.post("/", async (req, res) => {
   try {
     const {
-      patient_id,
-      doctor_id,
-      diagnosis,
-      symptoms,
-      treatment,
-      prescription,
-      record_date
+      patient_id, doctor_id, diagnosis,
+      symptoms, treatment, prescription, record_date
     } = req.body;
 
     if (!patient_id || !doctor_id || !diagnosis || !record_date) {
@@ -55,48 +50,31 @@ router.post("/", async (req, res) => {
     `;
 
     const [result] = await db.query(sql, [
-      patient_id,
-      doctor_id,
-      diagnosis,
-      symptoms || "",
-      treatment || "",
-      prescription || "",
-      record_date
+      patient_id, doctor_id, diagnosis,
+      symptoms || "", treatment || "",
+      prescription || "", record_date
     ]);
 
     res.status(201).json({
       message: "Medical record added successfully",
       id: result.insertId
     });
-} catch (err) {
-  console.error("MEDICAL RECORDS ERROR:", {
-    message: err.message,
-    code: err.code,
-    errors: err.errors?.map(e => ({
-      message: e.message,
-      code: e.code
-    }))
-  });
-
-  res.status(500).json({
-    message: "Failed to fetch medical records",
-    error: err.message || err.code || "Unknown database error"
-  });
-}
+  } catch (err) {
+    console.error("Add Medical Record Error:", err);
+    res.status(500).json({
+      message: "Failed to add medical record",
+      error: err.message
+    });
+  }
+});
 
 // UPDATE MEDICAL RECORD
 router.put("/:id", async (req, res) => {
   try {
     const { id } = req.params;
-
     const {
-      patient_id,
-      doctor_id,
-      diagnosis,
-      symptoms,
-      treatment,
-      prescription,
-      record_date
+      patient_id, doctor_id, diagnosis,
+      symptoms, treatment, prescription, record_date
     } = req.body;
 
     if (!patient_id || !doctor_id || !diagnosis || !record_date) {
@@ -118,14 +96,9 @@ router.put("/:id", async (req, res) => {
     `;
 
     const [result] = await db.query(sql, [
-      patient_id,
-      doctor_id,
-      diagnosis,
-      symptoms || "",
-      treatment || "",
-      prescription || "",
-      record_date,
-      id
+      patient_id, doctor_id, diagnosis,
+      symptoms || "", treatment || "",
+      prescription || "", record_date, id
     ]);
 
     if (result.affectedRows === 0) {
@@ -134,9 +107,7 @@ router.put("/:id", async (req, res) => {
       });
     }
 
-    res.json({
-      message: "Medical record updated successfully"
-    });
+    res.json({ message: "Medical record updated successfully" });
   } catch (err) {
     console.error("Update Medical Record Error:", err);
     res.status(500).json({
@@ -162,9 +133,7 @@ router.delete("/:id", async (req, res) => {
       });
     }
 
-    res.json({
-      message: "Medical record deleted successfully"
-    });
+    res.json({ message: "Medical record deleted successfully" });
   } catch (err) {
     console.error("Delete Medical Record Error:", err);
     res.status(500).json({
