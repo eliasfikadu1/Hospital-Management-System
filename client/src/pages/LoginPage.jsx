@@ -56,11 +56,11 @@ const role = String(data.user.role).toLowerCase().trim();
 if (role === "admin") {
   navigate("/dashboard");
 } else if (role === "doctor") {
-  navigate("/doctor-dashboard");
+  navigate("/doctor");
 } else if (role === "nurse") {
-  navigate("/nurse-dashboard");
+  navigate("/nurse");
 } else if (role === "patient") {
-  navigate("/patient-dashboard");
+  navigate("/patient");
 } else {
   localStorage.removeItem("token");
   localStorage.removeItem("user");
