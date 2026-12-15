@@ -1,5 +1,5 @@
 import express from "express";
-import db from "../db.js";
+import db from "../config/db.js";
 
 const router = express.Router();
 
@@ -18,19 +18,15 @@ router.get("/", async (req, res) => {
     `;
 
     const [results] = await db.query(sql);
-
     res.status(200).json(results);
-
   } catch (err) {
     console.error("Fetch Medical Records Error:", err);
-
     res.status(500).json({
       message: "Failed to fetch medical records",
       error: err.message
     });
   }
 });
-
 
 // ADD MEDICAL RECORD
 router.post("/", async (req, res) => {
@@ -45,28 +41,16 @@ router.post("/", async (req, res) => {
       record_date
     } = req.body;
 
-   if (
-  !patient_id ||
-  !doctor_id ||
-  !diagnosis ||
-  !record_date
-) {
-  return res.status(400).json({
-    message: "Patient, Doctor, Diagnosis and Date are required"
-  });
-}
+    if (!patient_id || !doctor_id || !diagnosis || !record_date) {
+      return res.status(400).json({
+        message: "Patient, Doctor, Diagnosis and Date are required"
+      });
+    }
 
     const sql = `
       INSERT INTO medical_records
-      (
-        patient_id,
-        doctor_id,
-        diagnosis,
-        symptoms,
-        treatment,
-        prescription,
-        record_date
-      )
+      (patient_id, doctor_id, diagnosis, symptoms,
+       treatment, prescription, record_date)
       VALUES (?, ?, ?, ?, ?, ?, ?)
     `;
 
@@ -84,17 +68,21 @@ router.post("/", async (req, res) => {
       message: "Medical record added successfully",
       id: result.insertId
     });
+} catch (err) {
+  console.error("MEDICAL RECORDS ERROR:", {
+    message: err.message,
+    code: err.code,
+    errors: err.errors?.map(e => ({
+      message: e.message,
+      code: e.code
+    }))
+  });
 
-  } catch (err) {
-    console.error("Add Medical Record Error:", err);
-
-    res.status(500).json({
-      message: "Failed to add medical record",
-      error: err.message
-    });
-  }
-});
-
+  res.status(500).json({
+    message: "Failed to fetch medical records",
+    error: err.message  err.code  "Unknown database error"
+  });
+}
 
 // UPDATE MEDICAL RECORD
 router.put("/:id", async (req, res) => {
@@ -111,26 +99,21 @@ router.put("/:id", async (req, res) => {
       record_date
     } = req.body;
 
-   if (
-  !patient_id ||
-  !doctor_id ||
-  !diagnosis ||
-  !record_date
-) {
-  return res.status(400).json({
-    message: "Patient, Doctor, Diagnosis and Date are required"
-  });
-}
+    if (!patient_id || !doctor_id || !diagnosis || !record_date) {
+      return res.status(400).json({
+        message: "Patient, Doctor, Diagnosis and Date are required"
+      });
+    }
+
     const sql = `
       UPDATE medical_records
-      SET
-        patient_id = ?,
-        doctor_id = ?,
-        diagnosis = ?,
-        symptoms = ?,
-        treatment = ?,
-        prescription = ?,
-        record_date = ?
+      SET patient_id = ?,
+          doctor_id = ?,
+          diagnosis = ?,
+          symptoms = ?,
+          treatment = ?,
+          prescription = ?,
+          record_date = ?
       WHERE id = ?
     `;
 
@@ -154,17 +137,14 @@ router.put("/:id", async (req, res) => {
     res.json({
       message: "Medical record updated successfully"
     });
-
   } catch (err) {
     console.error("Update Medical Record Error:", err);
-
     res.status(500).json({
       message: "Failed to update medical record",
       error: err.message
     });
   }
 });
-
 
 // DELETE MEDICAL RECORD
 router.delete("/:id", async (req, res) => {
@@ -185,10 +165,8 @@ router.delete("/:id", async (req, res) => {
     res.json({
       message: "Medical record deleted successfully"
     });
-
   } catch (err) {
     console.error("Delete Medical Record Error:", err);
-
     res.status(500).json({
       message: "Failed to delete medical record",
       error: err.message
