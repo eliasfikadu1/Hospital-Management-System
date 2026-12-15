@@ -80,7 +80,7 @@ router.post("/", async (req, res) => {
 
   res.status(500).json({
     message: "Failed to fetch medical records",
-    error: err.message  err.code  "Unknown database error"
+    error: err.message || err.code || "Unknown database error"
   });
 }
 
