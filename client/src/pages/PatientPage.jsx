@@ -72,12 +72,17 @@ function PatientPage() {
         })
       });
 
-      const data = await response.json();
+     const contentType = response.headers.get("content-type");
 
-      if (!response.ok) {
-        throw new Error(data.message || "Operation failed");
-      }
+if (!contentType?.includes("application/json")) {
+  throw new Error("Backend did not return JSON");
+}
 
+const data = await response.json();
+
+if (!response.ok) {
+  throw new Error(data.message || "Operation failed");
+}
       setMessage(
         editingId
           ? "Patient updated successfully!"
@@ -129,7 +134,13 @@ function PatientPage() {
         method: "DELETE"
       });
 
-      const data = await response.json();
+    const contentType = response.headers.get("content-type");
+
+if (!contentType?.includes("application/json")) {
+  throw new Error("Patients API did not return JSON");
+}
+
+const data = await response.json();
 
       if (!response.ok) {
         throw new Error(data.message || "Delete failed");
