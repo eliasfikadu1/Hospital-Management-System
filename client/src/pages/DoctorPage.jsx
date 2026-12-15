@@ -14,14 +14,16 @@ export default function DoctorPage() {
   const [selectedDoctor, setSelectedDoctor] = useState(null);
 
   const emptyForm = {
-    full_name: "",
-    gender: "",
-    specialization: "",
-    department: "",
-    phone: "",
-    email: "",
-    address: ""
-  };
+  full_name: "",
+  gender: "",
+  specialization: "",
+  department: "",
+  phone: "",
+  email: "",
+  address: ""
+};
+
+const [form, setForm] = useState(emptyForm);
 
  const fetchDoctors = async () => {
   try {
@@ -43,9 +45,12 @@ export default function DoctorPage() {
     fetchDoctors();
   }, []);
 
-  const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
-  };
+ const handleChange = (e) => {
+  setForm({
+    ...form,
+    [e.target.name]: e.target.value
+  });
+};
 const handleSubmit = async (e) => {
   e.preventDefault();
 
@@ -63,6 +68,12 @@ const handleSubmit = async (e) => {
       },
       body: JSON.stringify(form)
     });
+
+    const contentType = response.headers.get("content-type");
+
+    if (!contentType?.includes("application/json")) {
+      throw new Error("Backend did not return JSON");
+    }
 
     const result = await response.json();
 
