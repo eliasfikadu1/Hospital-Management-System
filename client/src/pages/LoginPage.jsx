@@ -49,23 +49,23 @@ export default function LoginPage() {
       localStorage.setItem("token", data.token);
       localStorage.setItem("user", JSON.stringify(data.user));
 
-      // Get user role
-      const role = data.user.role.toLowerCase();
+    // Get user role
+const role = String(data.user.role).toLowerCase().trim();
 
-      // Redirect based on role
-      if (role === "admin") {
-        navigate("/dashboard");
-      } else if (role === "doctor") {
-        navigate("/doctors");
-      } else if (role === "nurse") {
-        navigate("/nurses");
-      } else if (role === "patient") {
-        navigate("/patients");
-      } else {
-        localStorage.removeItem("token");
-        localStorage.removeItem("user");
-        throw new Error("Invalid user role");
-      }
+// Redirect based on role
+if (role === "admin") {
+  navigate("/dashboard");
+} else if (role === "doctor") {
+  navigate("/doctor-dashboard");
+} else if (role === "nurse") {
+  navigate("/nurse-dashboard");
+} else if (role === "patient") {
+  navigate("/patient-dashboard");
+} else {
+  localStorage.removeItem("token");
+  localStorage.removeItem("user");
+  throw new Error("Invalid user role: " + role);
+}
 
     } catch (err) {
       setError(err.message || "Unable to connect to server");
