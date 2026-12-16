@@ -22,21 +22,22 @@ function ProtectedRoute({ allowedRoles }) {
   }
 
   // CHECK USER ROLE
-const role = String(user.role || "").toLowerCase().trim();
+  const role = String(user.role || "")
+    .toLowerCase()
+    .trim();
 
-console.log("USER DATA:", user);
-console.log("USER ROLE:", role);
-console.log(
-  "ALLOWED ROLES:",
-  JSON.stringify(allowedRoles)
-);
+  const roles = (allowedRoles || []).map(
+    (r) => String(r).toLowerCase().trim()
+  );
 
-if (
-  allowedRoles &&
-  !allowedRoles.map(r => r.toLowerCase().trim()).includes(role)
-) {
-  return <Navigate to="/unauthorized" replace />;
-}
+  console.log("USER DATA:", user);
+  console.log("USER ROLE:", role);
+  console.log("ALLOWED ROLES:", roles);
+
+  // CHECK PERMISSION
+  if (roles.length > 0 && !roles.includes(role)) {
+    return <Navigate to="/unauthorized" replace />;
+  }
 
   return <Outlet />;
 }
