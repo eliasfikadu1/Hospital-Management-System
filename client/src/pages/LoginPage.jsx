@@ -57,10 +57,10 @@ console.log("LOGIN ROLE:", role);
 
 if (role === "admin") {
   navigate("/dashboard", { replace: true });
-} else if (role === "doctors") {
-  navigate("/doctor", { replace: true });
-} else if (role === "nurses") {
-  navigate("/nurse", { replace: true });
+} else if (role === "doctor") {
+  navigate("/doctors", { replace: true });
+} else if (role === "nurse") {
+  navigate("/nurses", { replace: true });
 } else if (role === "patient") {
   navigate("/patients", { replace: true });
 } else {
