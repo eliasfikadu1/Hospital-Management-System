@@ -6,7 +6,7 @@ import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import UnauthorizedPage from "./pages/UnauthorizedPage";
 
-// Admin Pages
+// Pages
 import Dashboard from "./pages/Dashboard";
 import DoctorPage from "./pages/DoctorPage";
 import PatientPage from "./pages/PatientPage";
@@ -17,11 +17,6 @@ import PrescriptionPage from "./pages/prescriptionsPage";
 import LaboratoryPage from "./pages/LaboratoryPage";
 import BillingPage from "./pages/BillingPage";
 import ReportsPage from "./pages/ReportsPage";
-
-// Role Dashboards
-import PatientDashboard from "./pages/PatientDashboard";
-import DoctorDashboard from "./pages/DoctorDashboard";
-import NurseDashboard from "./pages/NurseDashboard";
 
 // Protection
 import ProtectedRoute from "./ProtectedRoute";
@@ -37,19 +32,18 @@ function App() {
         <Route path="/unauthorized" element={<UnauthorizedPage />} />
 
         {/* ADMIN */}
-
-<Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
-  <Route path="/dashboard" element={<Dashboard />} />
-  <Route path="/admin/doctors" element={<DoctorPage />} />
-  <Route path="/admin/patients" element={<PatientPage />} />
-  <Route path="/admin/nurses" element={<NursePage />} />
-  <Route path="/appointments" element={<AppointmentPage />} />
-  <Route path="/medicalrecords" element={<MedicalRecordsPage />} />
-  <Route path="/prescriptions" element={<PrescriptionPage />} />
-  <Route path="/laboratory" element={<LaboratoryPage />} />
-  <Route path="/billing" element={<BillingPage />} />
-  <Route path="/reports" element={<ReportsPage />} />
-</Route>
+        <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/admin/doctors" element={<DoctorPage />} />
+          <Route path="/admin/patients" element={<PatientPage />} />
+          <Route path="/admin/nurses" element={<NursePage />} />
+          <Route path="/appointments" element={<AppointmentPage />} />
+          <Route path="/medicalrecords" element={<MedicalRecordsPage />} />
+          <Route path="/prescriptions" element={<PrescriptionPage />} />
+          <Route path="/laboratory" element={<LaboratoryPage />} />
+          <Route path="/billing" element={<BillingPage />} />
+          <Route path="/reports" element={<ReportsPage />} />
+        </Route>
 
         {/* DOCTOR */}
         <Route element={<ProtectedRoute allowedRoles={["doctor"]} />}>
@@ -63,13 +57,13 @@ function App() {
 
         {/* PATIENT */}
         <Route element={<ProtectedRoute allowedRoles={["patient"]} />}>
-          <Route path="/patients" element={<Patientpage />} />
+          <Route path="/patients" element={<PatientPage />} />
           <Route path="/patient/appointments" element={<AppointmentPage />} />
         </Route>
 
         {/* NURSE */}
         <Route element={<ProtectedRoute allowedRoles={["nurse"]} />}>
-          <Route path="/nurses" element={<Nursespage />} />
+          <Route path="/nurses" element={<NursePage />} />
           <Route path="/nurse/patients" element={<PatientPage />} />
           <Route path="/nurse/appointments" element={<AppointmentPage />} />
           <Route path="/nurse/laboratory" element={<LaboratoryPage />} />
