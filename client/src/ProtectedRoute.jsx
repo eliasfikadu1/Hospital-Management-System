@@ -26,7 +26,10 @@ const role = String(user.role || "").toLowerCase().trim();
 
 console.log("USER DATA:", user);
 console.log("USER ROLE:", role);
-console.log("ALLOWED ROLES:", allowedRoles);
+console.log(
+  "ALLOWED ROLES:",
+  JSON.stringify(allowedRoles)
+);
 
 if (
   allowedRoles &&
