@@ -22,16 +22,18 @@ function ProtectedRoute({ allowedRoles }) {
   }
 
   // CHECK USER ROLE
-  const role = String(user.role || "")
-    .toLowerCase()
-    .trim();
+const role = String(user.role || "").toLowerCase().trim();
 
-  if (
-    allowedRoles &&
-    !allowedRoles.map(r => r.toLowerCase().trim()).includes(role)
-  ) {
-    return <Navigate to="/unauthorized" replace />;
-  }
+console.log("USER DATA:", user);
+console.log("USER ROLE:", role);
+console.log("ALLOWED ROLES:", allowedRoles);
+
+if (
+  allowedRoles &&
+  !allowedRoles.map(r => r.toLowerCase().trim()).includes(role)
+) {
+  return <Navigate to="/unauthorized" replace />;
+}
 
   return <Outlet />;
 }
