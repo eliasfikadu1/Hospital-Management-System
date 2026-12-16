@@ -52,7 +52,7 @@ function App() {
 
         {/* DOCTOR */}
         <Route element={<ProtectedRoute allowedRoles={["doctor"]} />}>
-          <Route path="/doctor-dashboard" element={<DoctorDashboard />} />
+          <Route path="/doctor-dashboard" element={<Doctors />} />
           <Route path="/doctor/patients" element={<PatientPage />} />
           <Route path="/doctor/appointments" element={<AppointmentPage />} />
           <Route path="/doctor/medicalrecords" element={<MedicalRecordsPage />} />
@@ -62,13 +62,13 @@ function App() {
 
         {/* PATIENT */}
         <Route element={<ProtectedRoute allowedRoles={["patient"]} />}>
-          <Route path="/patient-dashboard" element={<PatientDashboard />} />
+          <Route path="/patient-dashboard" element={<Patients />} />
           <Route path="/patient/appointments" element={<AppointmentPage />} />
         </Route>
 
         {/* NURSE */}
         <Route element={<ProtectedRoute allowedRoles={["nurse"]} />}>
-          <Route path="/nurse-dashboard" element={<NurseDashboard />} />
+          <Route path="/nurse-dashboard" element={<Nurses />} />
           <Route path="/nurse/patients" element={<PatientPage />} />
           <Route path="/nurse/appointments" element={<AppointmentPage />} />
           <Route path="/nurse/laboratory" element={<LaboratoryPage />} />
