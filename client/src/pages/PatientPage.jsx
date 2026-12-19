@@ -5,6 +5,12 @@ import "./PatientPage.css";
 const API_URL = "/api/patients";
 
 function PatientPage() {
+  const user = JSON.parse(
+    localStorage.getItem("user") || "null"
+  );
+
+  const isAdmin = user?.role?.toLowerCase() === "admin";
+
   const [patients, setPatients] = useState([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(false);
