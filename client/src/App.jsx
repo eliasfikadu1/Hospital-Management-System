@@ -44,14 +44,6 @@ function App() {
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/admin/doctors" element={<DoctorPage />} />
           <Route path="/admin/nurses" element={<NursePage />} />
-          {/* ADMIN AND PATIENT */}
-<Route
-  element={
-    <ProtectedRoute allowedRoles={["admin", "patient"]} />
-  }
->
-  <Route path="/patients" element={<PatientPage />} />
-</Route>
           <Route path="/appointments" element={<AppointmentPage />} />
           <Route
             path="/medicalrecords"
@@ -64,6 +56,15 @@ function App() {
           <Route path="/laboratory" element={<LaboratoryPage />} />
           <Route path="/billing" element={<BillingPage />} />
           <Route path="/reports" element={<ReportsPage />} />
+        </Route>
+
+        {/* ADMIN AND PATIENT */}
+        <Route
+          element={
+            <ProtectedRoute allowedRoles={["admin", "patient"]} />
+          }
+        >
+          <Route path="/patients" element={<PatientPage />} />
         </Route>
 
         {/* DOCTOR */}
@@ -101,7 +102,10 @@ function App() {
             <ProtectedRoute allowedRoles={["patient"]} />
           }
         >
-          <Route path="/patient/dashboard" element={<Dashboard />} />
+          <Route
+            path="/patient/dashboard"
+            element={<Dashboard />}
+          />
           <Route
             path="/patient/appointments"
             element={<AppointmentPage />}
@@ -134,8 +138,7 @@ function App() {
           path="*"
           element={<h1>404 - Page Not Found</h1>}
         />
-
-      </Routes>
+        </Routes>
     </BrowserRouter>
   );
 }
