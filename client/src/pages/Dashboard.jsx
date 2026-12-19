@@ -225,7 +225,7 @@ export default function Dashboard() {
 
       {/* SIDEBAR */}
       <aside
-        className={dashboard-sidebar `${
+        className={`dashboard-sidebar ${
           sidebarOpen ? "show" : ""
         }`}
       >
@@ -566,7 +566,7 @@ export default function Dashboard() {
 
                       <td>
                         <span
-                          className={status-badge `${item.status.toLowerCase()}`}
+                          className={`status-badge ${item.status.toLowerCase()}`}
                         >
                           {item.status}
                         </span>
