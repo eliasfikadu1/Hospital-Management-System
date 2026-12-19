@@ -44,7 +44,7 @@ export default function Dashboard() {
 
   fetch("/api/dashboard", {
     headers: {
-      Authorization: Bearer `${token}
+      Authorization: `Bearer ${token}
     `}
   })
     .then((res) => {
