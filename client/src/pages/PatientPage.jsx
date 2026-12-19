@@ -192,11 +192,11 @@ const data = await response.json();
         <div className="patient-message">{message}</div>
       )}
 
-      {/* REGISTER / EDIT FORM */}
-      <section className="patient-card">
-        <h2>
-          {editingId ? "Edit Patient" : "Register New Patient"}
-        </h2>
+     {isAdmin && (
+  <section className="patient-card">
+    <h2>
+      {editingId ? "Edit Patient" : "Register New Patient"}
+    </h2>
 
         <form onSubmit={handleSubmit}>
           <div className="patient-form-grid">
@@ -262,17 +262,15 @@ const data = await response.json();
             {editingId ? "Update Patient" : "Register Patient"}
           </button>
 
-          {editingId && (
-            <button
-              type="button"
-              className="cancel-edit-btn"
-              onClick={cancelEdit}
-            >
-              Cancel
-            </button>
-          )}
+      {isAdmin && (
+  <>
+    {/* Edit button */}
+    {/* Delete button */}
+  </>
+)}
         </form>
       </section>
+          )}
 
       {/* PATIENT LIST */}
       <section className="patient-card">
