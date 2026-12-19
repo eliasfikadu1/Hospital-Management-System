@@ -1,32 +1,61 @@
 import express from "express";
 import db from "../config/db.js";
+import { verifyToken } from "../middleware/auth.js";
 
 const router = express.Router();
 
-// GET ALL BILLS
-router.get("/", async (req, res) => {
+// GET BILLS
+router.get("/", verifyToken, async (req, res) => {
   try {
-    const [rows] = await db.query(`
-      SELECT
-        bills.*,
-        patients.full_name AS patient_name
-      FROM bills
-      LEFT JOIN patients
-      ON bills.patient_id = patients.id
-      ORDER BY bills.id ASC
-    `);
+    let sql;
+    let params = [];
 
+    if (req.user.role === "admin") {
+      sql = `
+        SELECT
+          b.*,
+          p.full_name AS patient_name
+        FROM bills b
+        LEFT JOIN patients p ON b.patient_id = p.id
+        ORDER BY b.id ASC
+      `;
+    } else if (req.user.role === "patient") {
+      sql = `
+        SELECT
+          b.*,
+          p.full_name AS patient_name
+        FROM bills b
+        INNER JOIN patients p ON b.patient_id = p.id
+        WHERE p.user_id = ?
+        ORDER BY b.id ASC
+      `;
+      params = [req.user.id];
+    } else {
+      return res.status(403).json({
+        message: "Access denied"
+      });
+    }
+
+    const [rows] = await db.query(sql, params);
     res.json(rows);
 
   } catch (error) {
     console.error("Get Bills Error:", error);
-    res.status(500).json({ message: error.message });
+    res.status(500).json({
+      message: "Failed to fetch bills"
+    });
   }
 });
 
-// CREATE BILL
-router.post("/", async (req, res) => {
+// CREATE BILL - ADMIN ONLY
+router.post("/", verifyToken, async (req, res) => {
   try {
+    if (req.user.role !== "admin") {
+      return res.status(403).json({
+        message: "Only admin can create bills"
+      });
+    }
+
     const {
       patient_id,
       doctor_fee,
@@ -42,10 +71,36 @@ router.post("/", async (req, res) => {
       });
     }
 
-    const doctorFee = Number(doctor_fee || 0);
-    const laboratoryFee = Number(laboratory_fee || 0);
-    const medicineFee = Number(medicine_fee || 0);
-    const otherCharges = Number(other_charges || 0);
+    const fees = [
+      doctor_fee ?? 0,
+      laboratory_fee ?? 0,
+      medicine_fee ?? 0,
+      other_charges ?? 0
+    ].map(Number);
+
+    if (fees.some(fee => !Number.isFinite(fee) || fee < 0)) {
+      return res.status(400).json({
+        message: "All fees must be valid non-negative numbers"
+      });
+    }
+
+    const [patient] = await db.query(
+      "SELECT id FROM patients WHERE id = ?",
+      [patient_id]
+    );
+
+    if (patient.length === 0) {
+      return res.status(404).json({
+        message: "Patient not found"
+      });
+    }
+
+    const [
+      doctorFee,
+      laboratoryFee,
+      medicineFee,
+      otherCharges
+    ] = fees;
 
     const total =
       doctorFee +
@@ -53,29 +108,28 @@ router.post("/", async (req, res) => {
       medicineFee +
       otherCharges;
 
-    const sql = `
+    const [result] = await db.query(`
       INSERT INTO bills
-      (
+       (
+         patient_id,
+         doctor_fee,
+         laboratory_fee,
+         medicine_fee,
+         other_charges,
+         total_amount,
+         payment_method
+       )
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [
         patient_id,
-        doctor_fee,
-        laboratory_fee,
-        medicine_fee,
-        other_charges,
-        total_amount,
-        payment_method
-      )
-      VALUES (?, ?, ?, ?, ?, ?, ?)
-    `;
-
-    const [result] = await db.query(sql, [
-      patient_id,
-      doctorFee,
-      laboratoryFee,
-      medicineFee,
-      otherCharges,
-      total,
-      payment_method || "Cash"
-    ]);
+        doctorFee,
+        laboratoryFee,
+        medicineFee,
+        otherCharges,
+        total,
+        payment_method || "Cash"
+      ]
+    );
 
     res.status(201).json({
       message: "Bill created successfully",
@@ -85,37 +139,70 @@ router.post("/", async (req, res) => {
 
   } catch (error) {
     console.error("Create Bill Error:", error);
-    res.status(500).json({ message: error.message });
+    res.status(500).json({
+      message: "Failed to create bill"
+    });
   }
 });
 
-// UPDATE PAYMENT STATUS
-router.put("/:id", async (req, res) => {
+// UPDATE PAYMENT STATUS - ADMIN ONLY
+router.put("/:id", verifyToken, async (req, res) => {
   try {
+    if (req.user.role !== "admin") {
+      return res.status(403).json({
+        message: "Only admin can update payment status"
+      });
+    }
+
     const { payment_status } = req.body;
 
-    await db.query(
+    if (!payment_status) {
+      return res.status(400).json({
+        message: "Payment status is required"
+      });
+    }
+
+    const [result] = await db.query(
       "UPDATE bills SET payment_status = ? WHERE id = ?",
       [payment_status, req.params.id]
     );
 
+    if (result.affectedRows === 0) {
+      return res.status(404).json({
+        message: "Bill not found"
+      });
+    }
+
     res.json({
-      message: "Payment status updated"
+      message: "Payment status updated successfully"
     });
 
   } catch (error) {
     console.error("Update Bill Error:", error);
-    res.status(500).json({ message: error.message });
+    res.status(500).json({
+      message: "Failed to update payment status"
+    });
   }
 });
-
-// DELETE BILL
-router.delete("/:id", async (req, res) => {
+// DELETE BILL - ADMIN ONLY
+router.delete("/:id", verifyToken, async (req, res) => {
   try {
-    await db.query(
+    if (req.user.role !== "admin") {
+      return res.status(403).json({
+        message: "Only admin can delete bills"
+      });
+    }
+
+    const [result] = await db.query(
       "DELETE FROM bills WHERE id = ?",
       [req.params.id]
     );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({
+        message: "Bill not found"
+      });
+    }
 
     res.json({
       message: "Bill deleted successfully"
@@ -123,7 +210,9 @@ router.delete("/:id", async (req, res) => {
 
   } catch (error) {
     console.error("Delete Bill Error:", error);
-    res.status(500).json({ message: error.message });
+    res.status(500).json({
+      message: "Failed to delete bill"
+    });
   }
 });
 

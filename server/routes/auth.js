@@ -10,19 +10,14 @@ const JWT_SECRET = process.env.JWT_SECRET;
 // REGISTER
 router.post("/register", async (req, res) => {
   try {
-    const { full_name, username, email, password, role } = req.body;
+    const { full_name, username, email, password } = req.body;
 
-    if (!full_name || !username || !email || !password || !role) {
+    if (!full_name || !username || !email || !password) {
       return res.status(400).json({
         message: "Please fill all required fields"
       });
     }
 
-    if (!["patient", "doctor", "nurse"].includes(role)) {
-  return res.status(400).json({
-    message: "Invalid role"
-  });
-}
     if (password.length < 8) {
       return res.status(400).json({
         message: "Password must be at least 8 characters"
@@ -42,15 +37,15 @@ router.post("/register", async (req, res) => {
 
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    await db.query(
-      `INSERT INTO users
+    await db.query(`
+      INSERT INTO users
       (full_name, username, email, password, role)
       VALUES (?, ?, ?, ?, ?)`,
-      [full_name, username, email, hashedPassword, role]
+      [full_name, username, email, hashedPassword, "patient"]
     );
 
     return res.status(201).json({
-      message: "User registered successfully"
+      message: "Patient account registered successfully"
     });
 
   } catch (error) {

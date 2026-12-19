@@ -1,39 +1,79 @@
 import express from "express";
 import db from "../config/db.js";
+import { verifyToken } from "../middleware/auth.js";
 
 const router = express.Router();
 
 // GET ALL MEDICAL RECORDS
-router.get("/", async (req, res) => {
+router.get("/", verifyToken, async (req, res) => {
   try {
-    const sql = `
-      SELECT
-        mr.*,
-        p.full_name AS patient_name,
-        d.full_name AS doctor_name
-      FROM medical_records mr
-      LEFT JOIN patients p ON mr.patient_id = p.id
-      LEFT JOIN doctors d ON mr.doctor_id = d.id
-      ORDER BY mr.id ASC
-    `;
+    let sql;
+    let params = [];
 
-    const [results] = await db.query(sql);
+    if (req.user.role === "admin") {
+      sql = `
+        SELECT
+          mr.*,
+          p.full_name AS patient_name,
+          d.full_name AS doctor_name
+        FROM medical_records mr
+        LEFT JOIN patients p ON mr.patient_id = p.id
+        LEFT JOIN doctors d ON mr.doctor_id = d.id
+        ORDER BY mr.id ASC
+      `;
+
+    } else if (req.user.role === "patient") {
+      sql = `
+        SELECT
+          mr.*,
+          p.full_name AS patient_name,
+          d.full_name AS doctor_name
+        FROM medical_records mr
+        INNER JOIN patients p ON mr.patient_id = p.id
+        LEFT JOIN doctors d ON mr.doctor_id = d.id
+        WHERE p.user_id = ?
+        ORDER BY mr.id ASC
+      `;
+
+      params = [req.user.id];
+
+    } else {
+      return res.status(403).json({
+        message: "Access denied"
+      });
+    }
+
+    const [results] = await db.query(sql, params);
+
     res.status(200).json(results);
+
   } catch (err) {
     console.error("MEDICAL RECORDS ERROR:", err);
+
     res.status(500).json({
       message: "Failed to fetch medical records",
-      error: err.message || err.code || "Unknown database error"
     });
   }
 });
 
 // ADD MEDICAL RECORD
-router.post("/", async (req, res) => {
+router.post("/", verifyToken, async (req, res) => {
   try {
+    // Admin only
+    if (req.user.role !== "admin") {
+      return res.status(403).json({
+        message: "Only admin can add medical records"
+      });
+    }
+
     const {
-      patient_id, doctor_id, diagnosis,
-      symptoms, treatment, prescription, record_date
+      patient_id,
+      doctor_id,
+      diagnosis,
+      symptoms,
+      treatment,
+      prescription,
+      record_date
     } = req.body;
 
     if (!patient_id || !doctor_id || !diagnosis || !record_date) {
@@ -50,17 +90,23 @@ router.post("/", async (req, res) => {
     `;
 
     const [result] = await db.query(sql, [
-      patient_id, doctor_id, diagnosis,
-      symptoms || "", treatment || "",
-      prescription || "", record_date
+      patient_id,
+      doctor_id,
+      diagnosis,
+      symptoms || "",
+      treatment || "",
+      prescription || "",
+      record_date
     ]);
 
     res.status(201).json({
       message: "Medical record added successfully",
       id: result.insertId
     });
+
   } catch (err) {
     console.error("Add Medical Record Error:", err);
+
     res.status(500).json({
       message: "Failed to add medical record",
       error: err.message
@@ -69,12 +115,25 @@ router.post("/", async (req, res) => {
 });
 
 // UPDATE MEDICAL RECORD
-router.put("/:id", async (req, res) => {
+router.put("/:id", verifyToken, async (req, res) => {
   try {
+    // Admin only
+    if (req.user.role !== "admin") {
+      return res.status(403).json({
+        message: "Only admin can update medical records"
+      });
+    }
+
     const { id } = req.params;
+
     const {
-      patient_id, doctor_id, diagnosis,
-      symptoms, treatment, prescription, record_date
+      patient_id,
+      doctor_id,
+      diagnosis,
+      symptoms,
+      treatment,
+      prescription,
+      record_date
     } = req.body;
 
     if (!patient_id || !doctor_id || !diagnosis || !record_date) {
@@ -96,9 +155,14 @@ router.put("/:id", async (req, res) => {
     `;
 
     const [result] = await db.query(sql, [
-      patient_id, doctor_id, diagnosis,
-      symptoms || "", treatment || "",
-      prescription || "", record_date, id
+      patient_id,
+      doctor_id,
+      diagnosis,
+      symptoms || "",
+      treatment || "",
+      prescription || "",
+      record_date,
+      id
     ]);
 
     if (result.affectedRows === 0) {
@@ -107,9 +171,13 @@ router.put("/:id", async (req, res) => {
       });
     }
 
-    res.json({ message: "Medical record updated successfully" });
+    res.json({
+      message: "Medical record updated successfully"
+    });
+
   } catch (err) {
     console.error("Update Medical Record Error:", err);
+
     res.status(500).json({
       message: "Failed to update medical record",
       error: err.message
@@ -118,8 +186,15 @@ router.put("/:id", async (req, res) => {
 });
 
 // DELETE MEDICAL RECORD
-router.delete("/:id", async (req, res) => {
+router.delete("/:id", verifyToken, async (req, res) => {
   try {
+    // Admin only
+    if (req.user.role !== "admin") {
+      return res.status(403).json({
+        message: "Only admin can delete medical records"
+      });
+    }
+
     const { id } = req.params;
 
     const [result] = await db.query(
@@ -133,14 +208,16 @@ router.delete("/:id", async (req, res) => {
       });
     }
 
-    res.json({ message: "Medical record deleted successfully" });
+    res.json({
+      message: "Medical record deleted successfully"
+    });
+
   } catch (err) {
     console.error("Delete Medical Record Error:", err);
+
     res.status(500).json({
       message: "Failed to delete medical record",
-      error: err.message
     });
   }
 });
-
 export default router;

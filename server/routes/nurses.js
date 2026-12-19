@@ -1,11 +1,18 @@
 import express from "express";
 import db from "../config/db.js";
+import { verifyToken } from "../middleware/auth.js";
 
 const router = express.Router();
 
-// GET ALL NURSES
-router.get("/", async (req, res) => {
+// GET ALL NURSES - ADMIN ONLY
+router.get("/", verifyToken, async (req, res) => {
   try {
+    if (req.user.role !== "admin") {
+      return res.status(403).json({
+        message: "Access denied. Admin only."
+      });
+    }
+
     const [rows] = await db.query(
       "SELECT * FROM nurses ORDER BY id ASC"
     );
@@ -13,13 +20,21 @@ router.get("/", async (req, res) => {
     res.json(rows);
   } catch (error) {
     console.error("Get Nurses Error:", error);
-    res.status(500).json({ message: error.message });
+    res.status(500).json({
+      message: "Failed to fetch nurses"
+    });
   }
 });
 
-// ADD NURSE
-router.post("/", async (req, res) => {
+// ADD NURSE - ADMIN ONLY
+router.post("/", verifyToken, async (req, res) => {
   try {
+    if (req.user.role !== "admin") {
+      return res.status(403).json({
+        message: "Only admin can add nurses"
+      });
+    }
+
     const {
       full_name,
       gender,
@@ -28,12 +43,24 @@ router.post("/", async (req, res) => {
       address
     } = req.body;
 
-    const [result] = await db.query(
-      `INSERT INTO nurses
+    if (!full_name) {
+      return res.status(400).json({
+        message: "Nurse name is required"
+      });
+    }
+
+    const [result] = await db.query(`
+      INSERT INTO nurses
       (full_name, gender, age, phone, address)
-      VALUES (?, ?, ?, ?, ?)`,
-      [full_name, gender, age, phone, address]
-    );
+      VALUES (?, ?, ?, ?, ?),
+      [
+        full_name,
+        gender ?? null,
+        age ?? null,
+        phone ?? null,
+        address ?? null
+      ]
+    `);
 
     res.status(201).json({
       message: "Nurse added successfully",
@@ -41,13 +68,21 @@ router.post("/", async (req, res) => {
     });
   } catch (error) {
     console.error("Add Nurse Error:", error);
-    res.status(500).json({ message: error.message });
+    res.status(500).json({
+      message: "Failed to add nurse"
+    });
   }
 });
 
-// UPDATE NURSE
-router.put("/:id", async (req, res) => {
+// UPDATE NURSE - ADMIN ONLY
+router.put("/:id", verifyToken, async (req, res) => {
   try {
+    if (req.user.role !== "admin") {
+      return res.status(403).json({
+        message: "Only admin can update nurses"
+      });
+    }
+
     const {
       full_name,
       gender,
@@ -56,36 +91,75 @@ router.put("/:id", async (req, res) => {
       address
     } = req.body;
 
-    await db.query(
-      `UPDATE nurses SET
+    if (!full_name) {
+      return res.status(400).json({
+        message: "Nurse name is required"
+      });
+    }
+
+    const [result] = await db.query(`
+      UPDATE nurses SET
       full_name = ?,
       gender = ?,
       age = ?,
       phone = ?,
       address = ?
       WHERE id = ?`,
-      [full_name, gender, age, phone, address, req.params.id]
+      [
+        full_name,
+        gender ?? null,
+        age ?? null,
+        phone ?? null,
+        address ?? null,
+        req.params.id
+      ]
     );
 
-    res.json({ message: "Nurse updated successfully" });
+    if (result.affectedRows === 0) {
+      return res.status(404).json({
+        message: "Nurse not found"
+      });
+    }
+
+    res.json({
+      message: "Nurse updated successfully"
+    });
   } catch (error) {
     console.error("Update Nurse Error:", error);
-    res.status(500).json({ message: error.message });
+    res.status(500).json({
+      message: "Failed to update nurse"
+    });
   }
 });
 
-// DELETE NURSE
-router.delete("/:id", async (req, res) => {
+// DELETE NURSE - ADMIN ONLY
+router.delete("/:id", verifyToken, async (req, res) => {
   try {
-    await db.query(
+    if (req.user.role !== "admin") {
+      return res.status(403).json({
+        message: "Only admin can delete nurses"
+      });
+    }
+
+    const [result] = await db.query(
       "DELETE FROM nurses WHERE id = ?",
       [req.params.id]
     );
 
-    res.json({ message: "Nurse deleted successfully" });
+    if (result.affectedRows === 0) {
+      return res.status(404).json({
+        message: "Nurse not found"
+      });
+    }
+
+    res.json({
+      message: "Nurse deleted successfully"
+    });
   } catch (error) {
     console.error("Delete Nurse Error:", error);
-    res.status(500).json({ message: error.message });
+    res.status(500).json({
+      message: "Failed to delete nurse"
+    });
   }
 });
 

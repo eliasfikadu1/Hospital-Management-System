@@ -11,6 +11,8 @@ import billingRoutes from "./routes/billing.js";
 import reportsRoutes from "./routes/reports.js";
 import authRoutes from "./routes/auth.js";
 import nursesRouter from "./routes/nurses.js";
+import { verifyToken } from "./middleware/auth.js";
+import patientsRoutes from "./routes/patients.js";
 
 dotenv.config();
 
@@ -30,6 +32,7 @@ app.use("/api/billing", billingRoutes);
 app.use("/api/reports", reportsRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/nurses", nursesRouter);
+app.use("/api/patients", patientsRoutes);
 
 // Home route
 app.get("/", (req, res) => {
@@ -39,154 +42,12 @@ app.get("/", (req, res) => {
 // API test route
 app.use("/api", apiRoutes);
 
-// Get all patients
-app.get("/api/patients", async (req, res) => {
-  try {
-    const [results] = await db.query(
-      "SELECT * FROM patients ORDER BY id ASC"
-    );
-
-    res.json(results);
-  } catch (err) {
-    res.status(500).json({
-      message: "Failed to fetch patients",
-      error: err.message
-    });
-  }
-});
-
-// Register patient
-app.post("/api/patients", (req, res) => {
-  const {
-    full_name,
-    gender,
-    age,
-    phone,
-    address
-  } = req.body;
-
-  if (!full_name) {
-    return res.status(400).json({
-      message: "Patient name is required"
-    });
-  }
-
-  const sql = `
-    INSERT INTO patients
-    (full_name, gender, age, phone, address)
-    VALUES (?, ?, ?, ?, ?)
-  `;
-
-  db.query(
-    sql,
-    [
-      full_name,
-      gender ?? null,
-      age ?? null,
-      phone ?? null,
-      address ?? null
-    ],
-    (err, result) => {
-      if (err) {
-        return res.status(500).json({
-          message: "Patient registration failed",
-          error: err.message
-        });
-      }
-
-      res.status(201).json({
-        message: "Patient registered successfully!",
-        patientId: result.insertId
-      });
-    }
-  );
-});
-app.put("/api/patients/:id", (req, res) => {
-  const { id } = req.params;
-  const { full_name, gender, age, phone, address } = req.body;
-
-  const sql = `
-    UPDATE patients
-    SET full_name = ?, gender = ?, age = ?, phone = ?, address = ?
-    WHERE id = ?
-  `;
-
-  db.query(
-    sql,
-    [full_name, gender, age, phone, address, id],
-    (err, result) => {
-      if (err) {
-        return res.status(500).json({
-          message: err.message
-        });
-      }
-
-      if (result.affectedRows === 0) {
-        return res.status(404).json({
-          message: "Patient not found"
-        });
-      }
-
-      res.json({
-        message: "Patient updated successfully!"
-      });
-    }
-  );
-});
-
-app.delete("/api/patients/:id", (req, res) => {
-  const { id } = req.params;
-
-  db.query(
-    "DELETE FROM patients WHERE id = ?",
-    [id],
-    (err, result) => {
-      if (err) {
-        return res.status(500).json({
-          message: err.message
-        });
-      }
-
-      if (result.affectedRows === 0) {
-        return res.status(404).json({
-          message: "Patient not found"
-        });
-      }
-
-      res.json({
-        message: "Patient deleted successfully!"
-      });
-    }
-  );
-});
-// Search Patient
-app.get("/api/patients/search", (req, res) => {
-  const search = `%${req.query.q || ""}%`;
-
-  const sql= `
-    SELECT * FROM patients
-    WHERE full_name LIKE ?
-    OR phone LIKE ?
-    ORDER BY id ASC
-  `;
-
-  db.query(sql, [search, search], (err, results) => {
-    if (err) {
-      return res.status(500).json({
-        message: "Search failed",
-        error: err.message
-      });
-    }
-
-    res.json(results);
-  });
-});
 // ===============================
 // DOCTOR MANAGEMENT API
 // ===============================
 
-// Get All Doctors
-app.get("/api/doctors", async (req, res) => {
+// GET ALL DOCTORS - LOGIN REQUIRED
+app.get("/api/doctors", verifyToken, async (req, res) => {
   try {
     const [results] = await db.query(
       "SELECT * FROM doctors ORDER BY id DESC"
@@ -194,294 +55,226 @@ app.get("/api/doctors", async (req, res) => {
 
     res.json(results);
   } catch (err) {
+    console.error(err);
     res.status(500).json({
-      message: "Failed to fetch doctors",
-      error: err.message
+      message: "Failed to fetch doctors"
     });
   }
 });
 
-// Search Doctors
-app.get("/api/doctors/search", (req, res) => {
-  const search = `%${req.query.q || ""}%`;
+// SEARCH DOCTORS - LOGIN REQUIRED
+app.get("/api/doctors/search", verifyToken, async (req, res) => {
+  try {
+    const search = `%${req.query.q || ""}%`;
 
-  const sql = `
-    SELECT * FROM doctors
-    WHERE full_name LIKE ?
-    OR specialization LIKE ?
-    OR department LIKE ?
-    OR phone LIKE ?
-    ORDER BY id ASC
-  `;
+    const [results] = await db.query(`
+      SELECT * FROM doctors
+       WHERE full_name LIKE ?
+       OR specialization LIKE ?
+       OR department LIKE ?
+       OR phone LIKE ?
+       ORDER BY id ASC,
+      [search, search, search, search]
+    `);
 
-  db.query(
-    sql,
-    [search, search, search, search],
-    (err, results) => {
-      if (err) {
-        return res.status(500).json({
-          message: "Doctor search failed",
-          error: err.message
-        });
-      }
-
-      res.json(results);
-    }
-  );
-});
-
-// Register Doctor
-app.post("/api/doctors", (req, res) => {
-  const {
-    full_name,
-    gender,
-    specialization,
-    department,
-    phone,
-    email,
-    address
-  } = req.body;
-
-  if (!full_name || !specialization) {
-    return res.status(400).json({
-      message: "Doctor name and specialization are required"
+    res.json(results);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({
+      message: "Doctor search failed"
     });
   }
+});
 
-  const sql = `
-    INSERT INTO doctors
-    (full_name, gender, specialization, department, phone, email, address)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
-  `;
-
-  db.query(
-    sql,
-    [
-      full_name,
-      gender || null,
-      specialization,
-      department || null,
-      phone || null,
-      email || null,
-      address || null
-    ],
-    (err, result) => {
-      if (err) {
-        return res.status(500).json({
-          message: "Doctor registration failed",
-          error: err.message
-        });
-      }
-
-      res.status(201).json({
-        message: "Doctor registered successfully!",
-        doctorId: result.insertId
+// REGISTER DOCTOR - ADMIN ONLY
+app.post("/api/doctors", verifyToken, async (req, res) => {
+  try {
+    if (req.user.role !== "admin") {
+      return res.status(403).json({
+        message: "Only admin can register doctors"
       });
     }
-  );
-});
 
-// Update Doctor
-app.put("/api/doctors/:id", (req, res) => {
-  const { id } = req.params;
-
-  const {
-    full_name,
-    gender,
-    specialization,
-    department,
-    phone,
-    email,
-    address
-  } = req.body;
-
-  const sql = `
-    UPDATE doctors
-    SET full_name = ?,
-        gender = ?,
-        specialization = ?,
-        department = ?,
-        phone = ?,
-        email = ?,
-        address = ?
-    WHERE id = ?
-  `;
-
-  db.query(
-    sql,
-    [
+    const {
       full_name,
       gender,
       specialization,
       department,
       phone,
       email,
-      address,
-      id
-    ],
-    (err, result) => {
-      if (err) {
-        return res.status(500).json({
-          message: "Doctor update failed",
-          error: err.message
-        });
-      }
+      address
+    } = req.body;
 
-      if (result.affectedRows === 0) {
-        return res.status(404).json({
-          message: "Doctor not found"
-        });
-      }
-
-      res.json({
-        message: "Doctor updated successfully!"
+    if (!full_name || !specialization) {
+      return res.status(400).json({
+        message: "Doctor name and specialization are required"
       });
     }
-  );
-});
 
-// Delete Doctor
-app.delete("/api/doctors/:id", (req, res) => {
-  const { id } = req.params;
+    const [result] = await db.query(`
+      INSERT INTO doctors
+       (full_name, gender, specialization, department, phone, email, address)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [
+        full_name,
+        gender ?? null,
+        specialization,
+        department ?? null,
+        phone ?? null,
+        email ?? null,
+        address ?? null
+      ]
+    );
 
-  db.query(
-    "DELETE FROM doctors WHERE id = ?",
-    [id],
-    (err, result) => {
-      if (err) {
-        return res.status(500).json({
-          message: "Doctor deletion failed",
-          error: err.message
-        });
-      }
-
-      if (result.affectedRows === 0) {
-        return res.status(404).json({
-          message: "Doctor not found"
-        });
-      }
-
-      res.json({
-        message: "Doctor deleted successfully!"
-      });
-    }
-  );
-});
-// GET ALL NURSES
-// GET ALL NURSES
-// GET ALL APPOINTMENTS
-app.get("/api/appointments", async (req, res) => {
-  try {
-    const sql = `
-      SELECT a.*,
-        p.full_name AS patient_name,
-        d.full_name AS doctor_name
-      FROM appointments a
-      LEFT JOIN patients p ON a.patient_id = p.id
-      LEFT JOIN doctors d ON a.doctor_id = d.id
-      ORDER BY a.id ASC
-    `;
-
-    const [results] = await db.query(sql);
-
-    res.json(results);
-
+    res.status(201).json({
+      message: "Doctor registered successfully",
+      doctorId: result.insertId
+    });
   } catch (err) {
+    console.error(err);
     res.status(500).json({
-      message: "Failed to fetch appointments",
-      error: err.message
+      message: "Doctor registration failed"
     });
   }
 });
-// ADD NURSE
-app.post("/api/nurses", (req, res) => {
-  const {
-    full_name,
-    gender,
-    phone,
-    email,
-    department,
-    address
-  } = req.body;
 
-  const sql = `
-    INSERT INTO nurses
-    (full_name, gender, phone, email, department, address)
-    VALUES (?, ?, ?, ?, ?, ?)
-  `;
-
-  db.query(
-    sql,
-    [full_name, gender, phone, email, department, address],
-    (err, result) => {
-      if (err) {
-        return res.status(500).json({ message: err.message });
-      }
-
-      res.status(201).json({
-        message: "Nurse added successfully",
-        id: result.insertId
+// UPDATE DOCTOR - ADMIN ONLY
+app.put("/api/doctors/:id", verifyToken, async (req, res) => {
+  try {
+    if (req.user.role !== "admin") {
+      return res.status(403).json({
+        message: "Only admin can update doctors"
       });
     }
-  );
+
+    const {
+      full_name,
+      gender,
+      specialization,
+      department,
+      phone,
+      email,
+      address
+    } = req.body;
+
+    if (!full_name || !specialization) {
+      return res.status(400).json({
+        message: "Doctor name and specialization are required"
+      });
+    }
+
+    const [result] = await db.query(`
+      UPDATE doctors SET
+       full_name = ?,
+       gender = ?,
+       specialization = ?,
+       department = ?,
+       phone = ?,
+       email = ?,
+       address = ?
+       WHERE id = ?`,
+      [
+        full_name,
+        gender ?? null,
+        specialization,
+        department ?? null,
+        phone ?? null,
+        email ?? null,
+        address ?? null,
+        req.params.id
+      ]
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({
+        message: "Doctor not found"
+      });
+    }
+
+    res.json({
+      message: "Doctor updated successfully"
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({
+      message: "Doctor update failed"
+    });
+  }
 });
 
-// UPDATE NURSE
-app.put("/api/nurses/:id", (req, res) => {
-  const {
-    full_name,
-    gender,
-    phone,
-    email,
-    department,
-    address
-  } = req.body;
-
-  const sql = `
-    UPDATE nurses SET
-    full_name = ?,
-    gender = ?,
-    phone = ?,
-    email = ?,
-    department = ?,
-    address = ?
-    WHERE id = ?
-  `;
-
-  db.query(
-    sql,
-    [full_name, gender, phone, email, department, address, req.params.id],
-    (err, result) => {
-      if (err) {
-        return res.status(500).json({ message: err.message });
-      }
-
-      if (result.affectedRows === 0) {
-        return res.status(404).json({ message: "Nurse not found" });
-      }
-
-      res.json({ message: "Nurse updated successfully" });
+// DELETE DOCTOR - ADMIN ONLY
+app.delete("/api/doctors/:id", verifyToken, async (req, res) => {
+  try {
+    if (req.user.role !== "admin") {
+      return res.status(403).json({
+        message: "Only admin can delete doctors"
+      });
     }
-  );
+
+    const [result] = await db.query(
+      "DELETE FROM doctors WHERE id = ?",
+      [req.params.id]
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({
+        message: "Doctor not found"
+      });
+    }
+
+    res.json({
+      message: "Doctor deleted successfully"
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({
+      message: "Doctor deletion failed"
+    });
+  }
 });
+// GET ALL APPOINTMENTS
+app.get("/api/appointments", verifyToken, async (req, res) => {
+  try {
+    let sql;
+    let params = [];
 
-// DELETE NURSE
-app.delete("/api/nurses/:id", (req, res) => {
-  db.query(
-    "DELETE FROM nurses WHERE id = ?",
-    [req.params.id],
-    (err, result) => {
-      if (err) {
-        return res.status(500).json({ message: err.message });
-      }
-
-      if (result.affectedRows === 0) {
-        return res.status(404).json({ message: "Nurse not found" });
-      }
-
-      res.json({ message: "Nurse deleted successfully" });
+    if (req.user.role === "admin") {
+      sql = `
+        SELECT a.*,
+          p.full_name AS patient_name,
+          d.full_name AS doctor_name
+        FROM appointments a
+        LEFT JOIN patients p ON a.patient_id = p.id
+        LEFT JOIN doctors d ON a.doctor_id = d.id
+        ORDER BY a.id ASC
+      `;
+    } else if (req.user.role === "patient") {
+      sql = `
+        SELECT a.*,
+          p.full_name AS patient_name,
+          d.full_name AS doctor_name
+        FROM appointments a
+        INNER JOIN patients p ON a.patient_id = p.id
+        LEFT JOIN doctors d ON a.doctor_id = d.id
+        WHERE p.user_id = ?
+        ORDER BY a.id ASC
+      `;
+      params = [req.user.id];
+    } else {
+      return res.status(403).json({
+        message: "Access denied"
+      });
     }
-  );
+
+    const [results] = await db.query(sql, params);
+    res.json(results);
+
+  } catch (err) {
+    console.error("Appointments fetch error:", err);
+    res.status(500).json({
+      message: "Failed to fetch appointments"
+    });
+  }
 });
 // GET ALL APPOINTMENTS
 app.get("/api/appointments", async (req, res) => {
@@ -507,135 +300,212 @@ const [results] = await db.query(sql);
 });
 
 // ADD APPOINTMENT
-app.post("/api/appointments", (req, res) => {
-  const {
-    patient_id,
-    doctor_id,
-    appointment_date,
-    appointment_time,
-    reason,
-    status
-  } = req.body;
+app.post("/api/appointments", verifyToken, async (req, res) => {
+  try {
+    if (req.user.role !== "admin") {
+      return res.status(403).json({
+        message: "Only admin can create appointments"
+      });
+    }
 
-  const sql = `
-    INSERT INTO appointments
-    (patient_id, doctor_id, appointment_date,
-     appointment_time, reason, status)
-    VALUES (?, ?, ?, ?, ?, ?)
-  `;
-
-  db.query(
-    sql,
-    [
+    const {
       patient_id,
       doctor_id,
       appointment_date,
       appointment_time,
       reason,
       status
-    ],
-    (err, result) => {
-      if (err) {
-        return res.status(500).json({ message: err.message });
-      }
+    } = req.body;
 
-      res.status(201).json({
-        message: "Appointment booked successfully",
-        id: result.insertId
+    if (!patient_id || !doctor_id || !appointment_date || !appointment_time) {
+      return res.status(400).json({
+        message: "Patient, doctor, date and time are required"
       });
     }
-  );
+
+    const [patient] = await db.query(
+      "SELECT id FROM patients WHERE id = ?",
+      [patient_id]
+    );
+
+    if (patient.length === 0) {
+      return res.status(404).json({
+        message: "Patient not found"
+      });
+    }
+
+    const [doctor] = await db.query(
+      "SELECT id FROM doctors WHERE id = ?",
+      [doctor_id]
+    );
+
+    if (doctor.length === 0) {
+      return res.status(404).json({
+        message: "Doctor not found"
+      });
+    }
+
+    const [result] = await db.query(`
+      INSERT INTO appointments
+      (patient_id, doctor_id, appointment_date,
+       appointment_time, reason, status)
+      VALUES (?, ?, ?, ?, ?, ?)`,
+      [
+        patient_id,
+        doctor_id,
+        appointment_date,
+        appointment_time,
+        reason || "",
+        status || "Pending"
+      ]
+    );
+
+    res.status(201).json({
+      message: "Appointment booked successfully",
+      id: result.insertId
+    });
+
+  } catch (err) {
+    console.error("Create appointment error:", err);
+    res.status(500).json({
+      message: "Failed to create appointment"
+    });
+  }
 });
 
 // UPDATE APPOINTMENT
-app.put("/api/appointments/:id", (req, res) => {
-  const {
-    patient_id,
-    doctor_id,
-    appointment_date,
-    appointment_time,
-    reason,
-    status
-  } = req.body;
+app.put("/api/appointments/:id", verifyToken, async (req, res) => {
+  try {
+    if (req.user.role !== "admin") {
+      return res.status(403).json({
+        message: "Only admin can update appointments"
+      });
+    }
 
-  const sql =` 
-    UPDATE appointments SET
-      patient_id = ?,
-      doctor_id = ?,
-      appointment_date = ?,
-      appointment_time = ?,
-      reason = ?,
-      status = ?
-    WHERE id = ?
-  `;
-
-  db.query(
-    sql,
-    [
+    const {
       patient_id,
       doctor_id,
       appointment_date,
       appointment_time,
       reason,
-      status,
-      req.params.id
-    ],
-    (err, result) => {
-      if (err) {
-        return res.status(500).json({ message: err.message });
-      }
+      status
+    } = req.body;
 
-      if (result.affectedRows === 0) {
-        return res.status(404).json({ message: "Appointment not found" });
-      }
-
-      res.json({ message: "Appointment updated successfully" });
+    if (!patient_id || !doctor_id || !appointment_date || !appointment_time) {
+      return res.status(400).json({
+        message: "Patient, doctor, date and time are required"
+      });
     }
-  );
+
+    const [patient] = await db.query(
+      "SELECT id FROM patients WHERE id = ?",
+      [patient_id]
+    );
+
+    if (patient.length === 0) {
+      return res.status(404).json({ message: "Patient not found" });
+    }
+
+    const [doctor] = await db.query(
+      "SELECT id FROM doctors WHERE id = ?",
+      [doctor_id]
+    );
+
+    if (doctor.length === 0) {
+      return res.status(404).json({ message: "Doctor not found" });
+    }
+
+    const [result] = await db.query(`
+      UPDATE appointments SET
+        patient_id = ?,
+        doctor_id = ?,
+        appointment_date = ?,
+        appointment_time = ?,
+        reason = ?,
+        status = ?
+       WHERE id = ?`,
+      [
+        patient_id,
+        doctor_id,
+        appointment_date,
+        appointment_time,
+        reason || "",
+        status || "Pending",
+        req.params.id
+      ]
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({
+        message: "Appointment not found"
+      });
+    }
+
+    res.json({ message: "Appointment updated successfully" });
+
+  } catch (err) {
+    console.error("Update appointment error:", err);
+    res.status(500).json({
+      message: "Failed to update appointment"
+    });
+  }
 });
 
 // DELETE APPOINTMENT
-app.delete("/api/appointments/:id", (req, res) => {
-  db.query(
-    "DELETE FROM appointments WHERE id = ?",
-    [req.params.id],
-    (err, result) => {
-      if (err) {
-        return res.status(500).json({ message: err.message });
-      }
-
-      if (result.affectedRows === 0) {
-        return res.status(404).json({ message: "Appointment not found" });
-      }
-
-      res.json({ message: "Appointment deleted successfully" });
+app.delete("/api/appointments/:id", verifyToken, async (req, res) => {
+  try {
+    if (req.user.role !== "admin") {
+      return res.status(403).json({
+        message: "Only admin can delete appointments"
+      });
     }
-  );
+
+    const [result] = await db.query(
+      "DELETE FROM appointments WHERE id = ?",
+      [req.params.id]
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({
+        message: "Appointment not found"
+      });
+    }
+
+    res.json({
+      message: "Appointment deleted successfully"
+    });
+
+  } catch (err) {
+    console.error("Delete appointment error:", err);
+    res.status(500).json({
+      message: "Failed to delete appointment"
+    });
+  }
 });
 // DASHBOARD STATISTICS
-app.get("/api/dashboard", async (req, res) => {
+app.get("/api/dashboard", verifyToken, async (req, res) => {
   try {
-    const [rows] = await db.query(
-      "SELECT " +
-      "(SELECT COUNT(*) FROM patients) AS totalPatients, " +
-      "(SELECT COUNT(*) FROM doctors) AS totalDoctors, " +
-      "(SELECT COUNT(*) FROM nurses) AS totalNurses, " +
-      "(SELECT COUNT(*) FROM appointments) AS totalAppointments"
-    );
+    if (req.user.role !== "admin") {
+      return res.status(403).json({
+        message: "Access denied. Admin only."
+      });
+    }
+
+    const [rows] = await db.query(`
+      SELECT
+        (SELECT COUNT(*) FROM patients) AS totalPatients,
+        (SELECT COUNT(*) FROM doctors) AS totalDoctors,
+        (SELECT COUNT(*) FROM nurses) AS totalNurses,
+        (SELECT COUNT(*) FROM appointments) AS totalAppointments
+    `);
 
     res.json(rows[0]);
 
   } catch (err) {
+    console.error("Dashboard Error:", err);
+
     res.status(500).json({
-      message: "Failed to fetch dashboard statistics",
-      error: err.message
+      message: "Failed to fetch dashboard statistics"
     });
   }
-});
-// Start server
-const PORT = process.env.PORT || 5000;
-
-
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
 });

@@ -1,10 +1,18 @@
 import express from "express";
 import db from "../config/db.js";
+import { verifyToken } from "../middleware/auth.js";
 
 const router = express.Router();
 
-router.get("/", async (req, res) => {
+// REPORTS - ADMIN ONLY
+router.get("/", verifyToken, async (req, res) => {
   try {
+    if (req.user.role !== "admin") {
+      return res.status(403).json({
+        message: "Access denied. Admin only."
+      });
+    }
+
     const [patients] = await db.query(
       "SELECT COUNT(*) AS total FROM patients"
     );
@@ -51,7 +59,7 @@ router.get("/", async (req, res) => {
     console.error("Reports Error:", error);
 
     res.status(500).json({
-      message: error.message
+      message: "Failed to fetch reports"
     });
   }
 });
