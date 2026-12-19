@@ -39,17 +39,23 @@ export default function Dashboard() {
 
   const user = JSON.parse(localStorage.getItem("user") || "null");
 
-  useEffect(() => {
-    fetch("/api/dashboard")
-      .then((res) => {
-        if (!res.ok) {
-          throw new Error("Failed to fetch dashboard data");
-        }
-        return res.json();
-      })
-      .then((data) => setStats(data))
-      .catch((err) => console.error(err));
-  }, []);
+ useEffect(() => {
+  const token = localStorage.getItem("token");
+
+  fetch("/api/dashboard", {
+    headers: {
+      Authorization: Bearer `${token}
+    `}
+  })
+    .then((res) => {
+      if (!res.ok) {
+        throw new Error("Failed to fetch dashboard data");
+      }
+      return res.json();
+    })
+    .then((data) => setStats(data))
+    .catch((err) => console.error(err));
+}, []);
 
   const navigation = [
     {
