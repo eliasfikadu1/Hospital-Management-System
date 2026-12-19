@@ -24,20 +24,30 @@ function PatientPage() {
 
   // Fetch Patients
   const fetchPatients = async () => {
-    try {
-      setLoading(true);
-      const response = await fetch(API_URL);
+  try {
+    setLoading(true);
 
-      if (!response.ok) throw new Error("Failed to load patients");
+    const token = localStorage.getItem("token");
 
-      const data = await response.json();
-      setPatients(data);
-    } catch (error) {
-      setMessage(error.message);
-    } finally {
-      setLoading(false);
+    const response = await fetch(API_URL, {
+      headers: {
+        Authorization: `Bearer ${token}
+      `}
+    });
+
+    if (!response.ok) {
+      throw new Error("Failed to load patients");
     }
-  };
+
+    const data = await response.json();
+    setPatients(data);
+
+  } catch (error) {
+    setMessage(error.message);
+  } finally {
+    setLoading(false);
+  }
+};
 
   useEffect(() => {
     fetchPatients();
@@ -63,9 +73,10 @@ function PatientPage() {
 
       const response = await fetch(url, {
         method: editingId ? "PUT" : "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
+       headers: {
+  "Content-Type": "application/json",
+  Authorization: `Bearer ${localStorage.getItem("token")}`
+},
         body: JSON.stringify({
           ...form,
           age: form.age ? Number(form.age) : null
@@ -130,10 +141,12 @@ if (!response.ok) {
     if (!confirmed) return;
 
     try {
-      const response = await fetch(`${API_URL}/${id}`, {
-        method: "DELETE"
-      });
-
+     const response = await fetch(`${API_URL}/${id}`, {
+  method: "DELETE",
+  headers: {
+    Authorization: `Bearer ${localStorage.getItem("token")}`
+  }
+});
     const contentType = response.headers.get("content-type");
 
 if (!contentType?.includes("application/json")) {
