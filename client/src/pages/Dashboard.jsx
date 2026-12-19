@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
+
 import {
   HeartPulse,
   LayoutDashboard,
@@ -32,31 +33,72 @@ export default function Dashboard() {
     totalAppointments: 0,
   });
 
+  const [pendingPatients, setPendingPatients] = useState([]);
   const [activePage, setActivePage] = useState("Dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const navigate = useNavigate();
 
-  const user = JSON.parse(localStorage.getItem("user") || "null");
+  // Logged-in user
+  let user = null;
 
- useEffect(() => {
-  const token = localStorage.getItem("token");
+  try {
+    user = JSON.parse(localStorage.getItem("user") || "null");
+  } catch (error) {
+    console.error("Invalid user data:", error);
+  }
 
-  fetch("/api/dashboard", {
-    headers: {
-      Authorization: `Bearer ${token}
-    `}
-  })
-    .then((res) => {
-      if (!res.ok) {
-        throw new Error("Failed to fetch dashboard data");
-      }
-      return res.json();
+  // Fetch dashboard statistics
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+
+    if (!token) return;
+
+    fetch("/api/dashboard", {
+      headers: {
+        Authorization:` Bearer ${token}`,
+      },
     })
-    .then((data) => setStats(data))
-    .catch((err) => console.error(err));
-}, []);
+      .then((res) => {
+        if (!res.ok) {
+          throw new Error("Failed to fetch dashboard data");
+        }
+        return res.json();
+      })
+      .then((data) => {
+        setStats(data);
+      })
+      .catch((err) => {
+        console.error("Dashboard error:", err);
+      });
+  }, []);
 
+  // Fetch pending patient accounts
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+
+    if (!token) return;
+
+    fetch("/api/patients/available-users", {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    })
+      .then((res) => {
+        if (!res.ok) {
+          throw new Error("Failed to load pending patients");
+        }
+        return res.json();
+      })
+      .then((data) => {
+        setPendingPatients(Array.isArray(data) ? data : []);
+      })
+      .catch((err) => {
+        console.error("Pending patients error:", err);
+      });
+  }, []);
+
+  // Sidebar navigation
   const navigation = [
     {
       name: "Dashboard",
@@ -110,6 +152,7 @@ export default function Dashboard() {
     },
   ];
 
+  // Statistics cards
   const statistics = [
     {
       title: "Total Patients",
@@ -137,6 +180,7 @@ export default function Dashboard() {
     },
   ];
 
+  // Recent appointments (demo data)
   const appointments = [
     {
       name: "Abebe Kebede",
@@ -144,7 +188,7 @@ export default function Dashboard() {
       doctor: "Dr. Michael",
       time: "09:00 AM",
       status: "Confirmed",
-    },
+      },
     {
       name: "Sara Ahmed",
       department: "Neurology",
@@ -168,6 +212,7 @@ export default function Dashboard() {
     },
   ];
 
+  // Logout
   const handleLogout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
@@ -180,7 +225,7 @@ export default function Dashboard() {
 
       {/* SIDEBAR */}
       <aside
-        className={`dashboard-sidebar ${
+        className={dashboard-sidebar `${
           sidebarOpen ? "show" : ""
         }`}
       >
@@ -207,15 +252,16 @@ export default function Dashboard() {
         <nav className="dashboard-nav">
           {navigation.map((item) => {
             const Icon = item.icon;
+
             return (
               <NavLink
                 to={item.path}
                 key={item.name}
-              className={({ isActive }) =>
-  isActive
-    ? "dashboard-nav-link active"
-    : "dashboard-nav-link"
-}
+                className={({ isActive }) =>
+                  isActive
+                    ? "dashboard-nav-link active"
+                    : "dashboard-nav-link"
+                }
                 onClick={() => {
                   setActivePage(item.name);
                   setSidebarOpen(false);
@@ -240,28 +286,27 @@ export default function Dashboard() {
       {/* MAIN CONTENT */}
       <main className="dashboard-main">
 
-        {/* TOPBAR */}
-        <header className="dashboard-topbar">
-          <div className="dashboard-top-left">
-            <button
-              className="dashboard-menu"
-              onClick={() => setSidebarOpen(!sidebarOpen)}
-            >
-              <Menu />
-            </button>
+  {/* TOPBAR */}
+  <header className="dashboard-topbar">
+    <div className="dashboard-top-left">
+      <button
+        className="dashboard-menu"
+        onClick={() => setSidebarOpen(!sidebarOpen)}
+      >
+        <Menu />
+      </button>
 
-            <div>
-              <h2>{activePage}</h2>
-              <p>
-                Welcome back, {user?.full_name || "User"}!
-              </p>
-            </div>
-          </div>
+      <div>
+        <h2>{activePage}</h2>
+        <p>
+          Welcome back, {user?.full_name || "User"}!
+        </p>
+      </div>
+    </div>
 
           <div className="dashboard-top-right">
             <div className="dashboard-search">
               <Search size={19} />
-
               <input
                 type="text"
                 placeholder="Search here..."
@@ -275,7 +320,9 @@ export default function Dashboard() {
 
             <div className="dashboard-profile">
               <div className="profile-avatar">
-                {(user?.full_name || "A").charAt(0).toUpperCase()}
+                {(user?.full_name || "A")
+                  .charAt(0)
+                  .toUpperCase()}
               </div>
 
               <div>
@@ -298,12 +345,10 @@ export default function Dashboard() {
           <div className="dashboard-welcome">
             <div>
               <h1>Hospital Overview</h1>
-
               <p>
                 Here is what's happening in your hospital today.
               </p>
             </div>
-
             <div className="dashboard-date">
               <CalendarDays size={18} />
               <span>Today's Overview</span>
@@ -323,7 +368,6 @@ export default function Dashboard() {
 
                   <div className="stat-info">
                     <p>{item.title}</p>
-
                     <h2>{item.value}</h2>
 
                     <small>
@@ -336,6 +380,61 @@ export default function Dashboard() {
                 </div>
               );
             })}
+          </div>
+
+          {/* PENDING PATIENT REQUESTS */}
+          <div className="dashboard-panel appointment-panel">
+            <div className="panel-heading">
+              <div>
+                <h3>Pending Patient Requests</h3>
+                <p>
+                  Registered accounts waiting for patient registration
+                </p>
+              </div>
+
+              <span className="status-badge pending">
+                {pendingPatients.length} Pending
+              </span>
+            </div>
+
+            <div className="table-responsive">
+              <table className="appointment-table">
+                <thead>
+                  <tr>
+                    <th>Patient Name</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {pendingPatients.length > 0 ? (
+                    pendingPatients.map((patient) => (
+                      <tr key={patient.id}>
+                        <td>{patient.full_name}</td>
+                        <td>{patient.email}</td>
+                        <td>{patient.role}</td>
+                        <td>
+                          <Link
+                            to="/patients"
+                            className="view-all-btn"
+                          >
+                            Complete Registration
+                          </Link>
+                        </td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td colSpan={4}>
+                        No pending patient requests.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
 
           {/* MIDDLE SECTION */}
@@ -354,6 +453,7 @@ export default function Dashboard() {
                   <option>This Month</option>
                 </select>
               </div>
+
               <div className="activity-chart">
                 {[
                   { day: "Mon", value: 65 },
@@ -369,11 +469,10 @@ export default function Dashboard() {
                       <div
                         className="chart-bar"
                         style={{
-                          height: `${item.value}%`,
-                        }}
+                          height: `${item.value}%,
+                        `}}
                       />
                     </div>
-
                     <span>{item.day}</span>
                   </div>
                 ))}
@@ -420,7 +519,7 @@ export default function Dashboard() {
             </div>
           </div>
 
-          {/* APPOINTMENTS TABLE */}
+          {/* RECENT APPOINTMENTS */}
           <div className="dashboard-panel appointment-panel">
             <div className="panel-heading">
               <div>
@@ -467,7 +566,7 @@ export default function Dashboard() {
 
                       <td>
                         <span
-                          className={`status-badge ${item.status.toLowerCase()}`}
+                          className={status-badge `${item.status.toLowerCase()}`}
                         >
                           {item.status}
                         </span>
