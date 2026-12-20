@@ -68,11 +68,14 @@ function App() {
         </Route>
 
         {/* DOCTOR */}
-        <Route
-          element={
-            <ProtectedRoute allowedRoles={["doctor"]} />
-          }
-        >
+        {/* ADMIN AND DOCTOR */}
+<Route
+  element={
+    <ProtectedRoute allowedRoles={["admin", "doctor"]} />
+  }
+>
+  <Route path="/doctors" element={<DoctorPage />} />
+</Route>
           <Route path="/doctors" element={<DoctorPage />} />
           <Route
             path="/doctor/patients"
