@@ -59,6 +59,15 @@ function App() {
           <Route path="/doctors" element={<DoctorPage />} />
         </Route>
 
+        {/* ADMIN AND NURSE */}
+        <Route
+          element={
+            <ProtectedRoute allowedRoles={["admin", "nurse"]} />
+          }
+        >
+          <Route path="/nurses" element={<NursePage />} />
+        </Route>
+
         {/* ADMIN AND PATIENT */}
         <Route
           element={
@@ -91,7 +100,6 @@ function App() {
         <Route
           element={<ProtectedRoute allowedRoles={["nurse"]} />}
         >
-          <Route path="/nurses" element={<NursePage />} />
           <Route path="/nurse/patients" element={<PatientPage />} />
           <Route path="/nurse/appointments" element={<AppointmentPage />} />
           <Route path="/nurse/laboratory" element={<LaboratoryPage />} />
