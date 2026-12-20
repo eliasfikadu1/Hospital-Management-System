@@ -11,8 +11,10 @@ const router = express.Router();
 // GET ALL DOCTORS
 router.get("/", verifyToken, async (req, res) => {
   try {
+    console.log("DOCTOR API USER:", req.user);
+
     const [results] = await db.query(
-      "SELECT * FROM doctors ORDER BY id DESC"
+      "SELECT * FROM doctors ORDER BY id ASC"
     );
 
     res.json(results);
