@@ -37,25 +37,26 @@ function App() {
 
         {/* ADMIN */}
         <Route
-          element={
-            <ProtectedRoute allowedRoles={["admin"]} />
-          }
+          element={<ProtectedRoute allowedRoles={["admin"]} />}
         >
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/admin/doctors" element={<DoctorPage />} />
           <Route path="/admin/nurses" element={<NursePage />} />
           <Route path="/appointments" element={<AppointmentPage />} />
-          <Route
-            path="/medicalrecords"
-            element={<MedicalRecordsPage />}
-          />
-          <Route
-            path="/prescriptions"
-            element={<PrescriptionPage />}
-          />
+          <Route path="/medicalrecords" element={<MedicalRecordsPage />} />
+          <Route path="/prescriptions" element={<PrescriptionPage />} />
           <Route path="/laboratory" element={<LaboratoryPage />} />
           <Route path="/billing" element={<BillingPage />} />
           <Route path="/reports" element={<ReportsPage />} />
+        </Route>
+
+        {/* ADMIN AND DOCTOR */}
+        <Route
+          element={
+            <ProtectedRoute allowedRoles={["admin", "doctor"]} />
+          }
+        >
+          <Route path="/doctors" element={<DoctorPage />} />
         </Route>
 
         {/* ADMIN AND PATIENT */}
@@ -68,72 +69,32 @@ function App() {
         </Route>
 
         {/* DOCTOR */}
-        {/* ADMIN AND DOCTOR */}
-<Route
-  element={
-    <ProtectedRoute allowedRoles={["admin", "doctor"]} />
-  }
->
-  <Route path="/doctors" element={<DoctorPage />} />
-</Route>
-          <Route path="/doctors" element={<DoctorPage />} />
-          <Route
-            path="/doctor/patients"
-            element={<PatientPage />}
-          />
-          <Route
-            path="/doctor/appointments"
-            element={<AppointmentPage />}
-          />
-          <Route
-            path="/doctor/medicalrecords"
-            element={<MedicalRecordsPage />}
-          />
-          <Route
-            path="/doctor/prescriptions"
-            element={<PrescriptionPage />}
-          />
-          <Route
-            path="/doctor/laboratory"
-            element={<LaboratoryPage />}
-          />
+        <Route
+          element={<ProtectedRoute allowedRoles={["doctor"]} />}
+        >
+          <Route path="/doctor/patients" element={<PatientPage />} />
+          <Route path="/doctor/appointments" element={<AppointmentPage />} />
+          <Route path="/doctor/medicalrecords" element={<MedicalRecordsPage />} />
+          <Route path="/doctor/prescriptions" element={<PrescriptionPage />} />
+          <Route path="/doctor/laboratory" element={<LaboratoryPage />} />
         </Route>
 
         {/* PATIENT */}
         <Route
-          element={
-            <ProtectedRoute allowedRoles={["patient"]} />
-          }
+          element={<ProtectedRoute allowedRoles={["patient"]} />}
         >
-          <Route
-            path="/patient/dashboard"
-            element={<Dashboard />}
-          />
-          <Route
-            path="/patient/appointments"
-            element={<AppointmentPage />}
-          />
+          <Route path="/patient/dashboard" element={<Dashboard />} />
+          <Route path="/patient/appointments" element={<AppointmentPage />} />
         </Route>
 
         {/* NURSE */}
         <Route
-          element={
-            <ProtectedRoute allowedRoles={["nurse"]} />
-          }
+          element={<ProtectedRoute allowedRoles={["nurse"]} />}
         >
           <Route path="/nurses" element={<NursePage />} />
-          <Route
-            path="/nurse/patients"
-            element={<PatientPage />}
-          />
-          <Route
-            path="/nurse/appointments"
-            element={<AppointmentPage />}
-          />
-          <Route
-            path="/nurse/laboratory"
-            element={<LaboratoryPage />}
-          />
+          <Route path="/nurse/patients" element={<PatientPage />} />
+          <Route path="/nurse/appointments" element={<AppointmentPage />} />
+          <Route path="/nurse/laboratory" element={<LaboratoryPage />} />
         </Route>
 
         {/* 404 */}
@@ -141,7 +102,8 @@ function App() {
           path="*"
           element={<h1>404 - Page Not Found</h1>}
         />
-        </Routes>
+
+      </Routes>
     </BrowserRouter>
   );
 }
