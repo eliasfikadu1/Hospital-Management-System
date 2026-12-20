@@ -42,7 +42,7 @@ function PatientPage() {
 
       const response = await fetch(API_URL, {
         headers: {
-          Authorization: Bearer `${localStorage.getItem("token")}`
+          Authorization: `Bearer ${localStorage.getItem("token")}`
         }
       });
 
@@ -69,7 +69,7 @@ function PatientPage() {
         `${API_URL}/available-users`,
         {
           headers: {
-            Authorization: Bearer `${localStorage.getItem("token")}`
+            Authorization: `Bearer ${localStorage.getItem("token")}`
           }
         }
       );
@@ -131,7 +131,7 @@ function PatientPage() {
         method: editingId ? "PUT" : "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: Bearer `${localStorage.getItem("token")}
+          Authorization: `Bearer ${localStorage.getItem("token")}
         `},
         body: JSON.stringify(payload)
       });
@@ -194,7 +194,7 @@ function PatientPage() {
       const response = await fetch(`${API_URL}/${id}`, {
         method: "DELETE",
         headers: {
-          Authorization: Bearer `${localStorage.getItem("token")}
+          Authorization: `Bearer ${localStorage.getItem("token")}
         `}
       });
 
