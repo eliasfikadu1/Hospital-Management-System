@@ -13,6 +13,7 @@ import authRoutes from "./routes/auth.js";
 import nursesRouter from "./routes/nurses.js";
 import { verifyToken } from "./middleware/auth.js";
 import patientsRoutes from "./routes/patients.js";
+import doctorsRouter from "./routes/doctors.js";
 
 dotenv.config();
 
@@ -33,6 +34,7 @@ app.use("/api/reports", reportsRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/nurses", nursesRouter);
 app.use("/api/patients", patientsRoutes);
+app.use("/api/doctors", doctorsRouter);
 
 // Home route
 app.get("/", (req, res) => {
@@ -42,196 +44,6 @@ app.get("/", (req, res) => {
 // API test route
 app.use("/api", apiRoutes);
 
-// ===============================
-// DOCTOR MANAGEMENT API
-// ===============================
-
-// GET ALL DOCTORS - LOGIN REQUIRED
-app.get("/api/doctors", verifyToken, async (req, res) => {
-  try {
-    const [results] = await db.query(
-      "SELECT * FROM doctors ORDER BY id DESC"
-    );
-
-    res.json(results);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({
-      message: "Failed to fetch doctors"
-    });
-  }
-});
-
-// SEARCH DOCTORS - LOGIN REQUIRED
-app.get("/api/doctors/search", verifyToken, async (req, res) => {
-  try {
-    const search = `%${req.query.q || ""}%`;
-
-    const [results] = await db.query(`
-      SELECT * FROM doctors
-       WHERE full_name LIKE ?
-       OR specialization LIKE ?
-       OR department LIKE ?
-       OR phone LIKE ?
-       ORDER BY id ASC,
-      [search, search, search, search]
-    `);
-
-    res.json(results);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({
-      message: "Doctor search failed"
-    });
-  }
-});
-
-// REGISTER DOCTOR - ADMIN ONLY
-app.post("/api/doctors", verifyToken, async (req, res) => {
-  try {
-    if (req.user.role !== "admin") {
-      return res.status(403).json({
-        message: "Only admin can register doctors"
-      });
-    }
-
-    const {
-      full_name,
-      gender,
-      specialization,
-      department,
-      phone,
-      email,
-      address
-    } = req.body;
-
-    if (!full_name || !specialization) {
-      return res.status(400).json({
-        message: "Doctor name and specialization are required"
-      });
-    }
-
-    const [result] = await db.query(`
-      INSERT INTO doctors
-       (full_name, gender, specialization, department, phone, email, address)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      [
-        full_name,
-        gender ?? null,
-        specialization,
-        department ?? null,
-        phone ?? null,
-        email ?? null,
-        address ?? null
-      ]
-    );
-
-    res.status(201).json({
-      message: "Doctor registered successfully",
-      doctorId: result.insertId
-    });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({
-      message: "Doctor registration failed"
-    });
-  }
-});
-
-// UPDATE DOCTOR - ADMIN ONLY
-app.put("/api/doctors/:id", verifyToken, async (req, res) => {
-  try {
-    if (req.user.role !== "admin") {
-      return res.status(403).json({
-        message: "Only admin can update doctors"
-      });
-    }
-
-    const {
-      full_name,
-      gender,
-      specialization,
-      department,
-      phone,
-      email,
-      address
-    } = req.body;
-
-    if (!full_name || !specialization) {
-      return res.status(400).json({
-        message: "Doctor name and specialization are required"
-      });
-    }
-
-    const [result] = await db.query(`
-      UPDATE doctors SET
-       full_name = ?,
-       gender = ?,
-       specialization = ?,
-       department = ?,
-       phone = ?,
-       email = ?,
-       address = ?
-       WHERE id = ?`,
-      [
-        full_name,
-        gender ?? null,
-        specialization,
-        department ?? null,
-        phone ?? null,
-        email ?? null,
-        address ?? null,
-        req.params.id
-      ]
-    );
-
-    if (result.affectedRows === 0) {
-      return res.status(404).json({
-        message: "Doctor not found"
-      });
-    }
-
-    res.json({
-      message: "Doctor updated successfully"
-    });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({
-      message: "Doctor update failed"
-    });
-  }
-});
-
-// DELETE DOCTOR - ADMIN ONLY
-app.delete("/api/doctors/:id", verifyToken, async (req, res) => {
-  try {
-    if (req.user.role !== "admin") {
-      return res.status(403).json({
-        message: "Only admin can delete doctors"
-      });
-    }
-
-    const [result] = await db.query(
-      "DELETE FROM doctors WHERE id = ?",
-      [req.params.id]
-    );
-
-    if (result.affectedRows === 0) {
-      return res.status(404).json({
-        message: "Doctor not found"
-      });
-    }
-
-    res.json({
-      message: "Doctor deleted successfully"
-    });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({
-      message: "Doctor deletion failed"
-    });
-  }
-});
 // GET ALL APPOINTMENTS
 app.get("/api/appointments", verifyToken, async (req, res) => {
   try {
