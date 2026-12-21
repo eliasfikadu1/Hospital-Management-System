@@ -1,0 +1,132 @@
+* {
+  box-sizing: border-box;
+}
+
+.patient-dashboard {
+  min-height: 100vh;
+  padding: 35px;
+  background: #f0fdf4;
+  font-family: Arial, sans-serif;
+  color: #1f2937;
+}
+
+.patient-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: white;
+  padding: 25px 30px;
+  border-radius: 14px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.06);
+}
+
+.patient-header h1 {
+  color: #166534;
+  margin: 0 0 8px;
+}
+
+.patient-header p {
+  color: #64748b;
+  margin: 0;
+}
+
+.patient-logout {
+  background: #dc2626;
+  color: white;
+  border: none;
+  padding: 12px 22px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.patient-logout:hover {
+  background: #b91c1c;
+}
+
+.patient-welcome {
+  margin-top: 25px;
+  padding: 30px;
+  border-radius: 14px;
+  background: #166534;
+  color: white;
+}
+
+.patient-welcome h2 {
+  margin-top: 0;
+  font-size: 25px;
+}
+
+.patient-info-card {
+  background: white;
+  margin-top: 25px;
+  padding: 30px;
+  border-radius: 14px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.06);
+}
+
+.patient-info-card h2 {
+  color: #166534;
+  margin-top: 0;
+  margin-bottom: 25px;
+  border-bottom: 2px solid #dcfce7;
+  padding-bottom: 15px;
+}
+
+.patient-info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+}
+
+.patient-info-item {
+  padding: 18px;
+  background: #f0fdf4;
+  border-radius: 10px;
+  border-left: 4px solid #16a34a;
+}
+
+.patient-info-item span {
+  display: block;
+  color: #64748b;
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+
+.patient-info-item strong {
+  color: #166534;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+
+.patient-error {
+  margin-top: 20px;
+  padding: 15px;
+  background: #fee2e2;
+  color: #b91c1c;
+  border-radius: 8px;
+}
+
+@media (max-width: 650px) {
+  .patient-dashboard {
+    padding: 15px;
+  }
+
+  .patient-header {
+    padding: 20px;
+    gap: 15px;
+    flex-wrap: wrap;
+  }
+
+  .patient-header h1 {
+    font-size: 22px;
+  }
+
+  .patient-info-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .patient-info-card {
+    padding: 20px;
+  }
+}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import "./PatientDashboard.css";
 
 export default function PatientDashboard() {
   const [patient, setPatient] = useState(null);
