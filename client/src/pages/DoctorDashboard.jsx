@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import "./DoctorDashboard.css";
 
 export default function DoctorDashboard() {
   const navigate = useNavigate();
