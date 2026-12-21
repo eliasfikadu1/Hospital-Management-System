@@ -15,11 +15,14 @@ export default function PatientDashboard() {
           return;
         }
 
-        const response = await fetch("/api/patients", {
-          headers: {
-            Authorization: `Bearer ${token},
-          `},
-        });
+        const response = await fetch(
+  "https://hospital-management-system-9s87.onrender.com/api/patients",
+  {
+    headers: {
+      Authorization: `Bearer ${token},
+    `},
+  }
+);
 
         const data = await response.json();
 
