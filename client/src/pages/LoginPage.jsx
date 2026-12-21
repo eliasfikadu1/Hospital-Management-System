@@ -48,6 +48,8 @@ export default function LoginPage() {
       // Save user information
       localStorage.setItem("token", data.token);
       localStorage.setItem("user", JSON.stringify(data.user));
+      console.log("LOGIN TOKEN RECEIVED:", Boolean(data.token));
+console.log("LOGIN TOKEN LENGTH:", data.token?.length);
 
 const role = String(data.user.role || "")
   .toLowerCase()
