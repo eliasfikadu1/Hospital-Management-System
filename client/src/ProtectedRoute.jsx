@@ -6,26 +6,28 @@ function ProtectedRoute({ allowedRoles = [] }) {
   let user = null;
 
   try {
-    user = JSON.parse(localStorage.getItem("user") || "null");
+    user = JSON.parse(
+      localStorage.getItem("user") || "null"
+    );
   } catch {
     user = null;
   }
 
-  if (!token || !user) {
+  // Check authentication
+  if (!token || !user || !user.role) {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
+
     return <Navigate to="/login" replace />;
   }
 
-  const role = String(user.role || "").toLowerCase().trim();
+  const role = String(user.role).toLowerCase().trim();
 
   const roles = allowedRoles.map((r) =>
     String(r).toLowerCase().trim()
   );
 
-  console.log("USER ROLE:", role);
-  console.log("ALLOWED ROLES:", roles);
-
+  // Check user permission
   if (!roles.includes(role)) {
     return <Navigate to="/unauthorized" replace />;
   }

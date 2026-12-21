@@ -58,11 +58,11 @@ console.log("LOGIN ROLE:", role);
 if (role === "admin") {
   navigate("/dashboard", { replace: true });
 } else if (role === "doctor") {
-  navigate("/doctors", { replace: true });
+  navigate("/doctor/dashboard", { replace: true });
 } else if (role === "nurse") {
-  navigate("/nurses", { replace: true });
+  navigate("/nurse/dashboard", { replace: true });
 } else if (role === "patient") {
-  navigate("/patients", { replace: true });
+  navigate("/patient/dashboard", { replace: true });
 } else {
   localStorage.removeItem("token");
   localStorage.removeItem("user");
