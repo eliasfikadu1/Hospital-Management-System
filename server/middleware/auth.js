@@ -27,11 +27,10 @@ export const verifyToken = (req, res, next) => {
     req.user = decoded;
     next();
 
-  } catch (error) {
-    console.error("JWT verification failed:", error.name);
+ } catch (error) {
+  console.error("JWT verification failed:", error.name, error.message);
 
-    return res.status(401).json({
-      message: "Invalid or expired token"
-    });
-  }
-};
+  return res.status(401).json({
+    message: "Invalid or expired token"
+  });
+}
