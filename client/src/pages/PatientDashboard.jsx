@@ -8,8 +8,10 @@ export default function PatientDashboard() {
   useEffect(() => {
     const fetchPatient = async () => {
       try {
-        const token = localStorage.getItem("token");
+       const token = localStorage.getItem("token");
 
+console.log("PATIENT TOKEN EXISTS:", Boolean(token));
+console.log("PATIENT TOKEN LENGTH:", token?.length);
         if (!token) {
           setError("Please login again.");
           return;
