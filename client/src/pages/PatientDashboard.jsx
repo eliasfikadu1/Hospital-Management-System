@@ -10,28 +10,29 @@ export default function PatientDashboard() {
   useEffect(() => {
     const fetchPatient = async () => {
       try {
-        const token = localStorage.getItem("token");
-        const user = JSON.parse(localStorage.getItem("user") || "null");
+       const token = (localStorage.getItem("token") || "").trim();
+const user = JSON.parse(localStorage.getItem("user") || "null");
 
-        if (!token || !user) {
-          navigate("/login");
-          return;
-        }
+if (!token || !user) {
+  navigate("/login");
+  return;
+}
 
-        if (user.role !== "patient") {
-          navigate("/unauthorized");
-          return;
-        }
+if (user.role !== "patient") {
+  navigate("/unauthorized");
+  return;
+}
 
-        const response = await fetch(
-          "https://hospital-management-system-9s87.onrender.com/api/patients",
-          {
-            headers: {
-              Authorization: `Bearer ${token},
-              "Content-Type": "application/json",
-            `},
-          }
-        );
+       const response = await fetch(
+  "https://hospital-management-system-9s87.onrender.com/api/patients",
+  {
+    method: "GET",
+    headers: new Headers({
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    }),
+  }
+);
 
         const data = await response.json();
 
