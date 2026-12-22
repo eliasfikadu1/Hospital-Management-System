@@ -7,7 +7,9 @@ import {
   Trash2,
   Eye,
   X,
-  ArrowLeft
+  ArrowLeft,
+  CheckCircle,
+  Clock
 } from "lucide-react";
 
 import "./DoctorPage.css";
@@ -26,10 +28,14 @@ const getAuthHeaders = () => {
 
 export default function DoctorPage() {
   const [doctors, setDoctors] = useState([]);
+  const [pendingDoctors, setPendingDoctors] = useState([]);
+
   const [search, setSearch] = useState("");
   const [editingId, setEditingId] = useState(null);
   const [selectedDoctor, setSelectedDoctor] = useState(null);
+
   const [loading, setLoading] = useState(true);
+  const [loadingPending, setLoadingPending] = useState(true);
 
   const emptyForm = {
     full_name: "",
@@ -43,7 +49,9 @@ export default function DoctorPage() {
 
   const [form, setForm] = useState(emptyForm);
 
-  // FETCH DOCTORS
+  // =====================================
+  // FETCH APPROVED DOCTORS
+  // =====================================
   const fetchDoctors = async () => {
     try {
       setLoading(true);
@@ -67,11 +75,77 @@ export default function DoctorPage() {
     }
   };
 
+  // =====================================
+  // FETCH PENDING DOCTORS
+  // =====================================
+  const fetchPendingDoctors = async () => {
+    try {
+      setLoadingPending(true);
+
+      const response = await fetch(`${API_URL}/pending`, {
+        headers: getAuthHeaders()
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || "Failed to load pending doctors"
+        );
+      }
+
+      setPendingDoctors(Array.isArray(data) ? data : []);
+    } catch (error) {
+      console.error("Pending Doctors Error:", error);
+      alert(error.message || "Could not load pending doctors.");
+    } finally {
+      setLoadingPending(false);
+    }
+  };
+
+  // =====================================
+  // LOAD DATA
+  // =====================================
   useEffect(() => {
     fetchDoctors();
+    fetchPendingDoctors();
   }, []);
 
+  // =====================================
+  // APPROVE DOCTOR
+  // =====================================
+  const handleApprove = async (id) => {
+    const confirmed = window.confirm(
+      "Are you sure you want to approve this doctor?"
+    );
+
+    if (!confirmed) return;
+
+    try {
+      const response = await fetch(`${API_URL}/${id}/approve`, {
+        method: "PUT",
+        headers: getAuthHeaders()
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Doctor approval failed");
+      }
+
+      alert("Doctor approved successfully!");
+
+      await fetchPendingDoctors();
+      await fetchDoctors();
+    } catch (error) {
+      console.error("Approve Doctor Error:", error);
+      alert(error.message || "Could not approve doctor.");
+    }
+  };
+
+  // =====================================
   // FORM INPUT CHANGE
+  // =====================================
   const handleChange = (e) => {
     const { name, value } = e.target;
 
@@ -81,7 +155,9 @@ export default function DoctorPage() {
     }));
   };
 
+  // =====================================
   // REGISTER / UPDATE DOCTOR
+  // =====================================
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -91,7 +167,6 @@ export default function DoctorPage() {
         : API_URL;
 
       const method = editingId ? "PUT" : "POST";
-
       const response = await fetch(url, {
         method,
         headers: getAuthHeaders(),
@@ -120,7 +195,9 @@ export default function DoctorPage() {
     }
   };
 
+  // =====================================
   // EDIT DOCTOR
+  // =====================================
   const handleEdit = (doctor) => {
     setForm({
       full_name: doctor.full_name || "",
@@ -140,7 +217,9 @@ export default function DoctorPage() {
     });
   };
 
+  // =====================================
   // DELETE DOCTOR
+  // =====================================
   const handleDelete = async (id) => {
     const confirmed = window.confirm(
       "Are you sure you want to delete this doctor?"
@@ -169,7 +248,9 @@ export default function DoctorPage() {
     }
   };
 
-  // SEARCH
+  // =====================================
+  // SEARCH DOCTORS
+  // =====================================
   const filteredDoctors = doctors.filter((doctor) =>
     [
       doctor.full_name,
@@ -182,6 +263,10 @@ export default function DoctorPage() {
         .includes(search.toLowerCase())
     )
   );
+
+  // =====================================
+  // UI
+  // =====================================
   return (
     <div className="doctor-page">
 
@@ -202,8 +287,89 @@ export default function DoctorPage() {
         </div>
       </div>
 
+      {/* ================================= */}
+      {/* PENDING DOCTOR APPROVALS */}
+      {/* ================================= */}
+      <section className="doctor-list-card">
+
+        <div className="doctor-list-heading">
+          <h2>
+            <Clock size={21} />
+            Pending Doctor Approvals
+          </h2>
+
+          <span>
+            Pending: {pendingDoctors.length}
+          </span>
+        </div>
+
+        <div className="doctor-table-wrapper">
+          <table className="doctor-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Full Name</th>
+                <th>Email</th>
+                <th>Specialization</th>
+                <th>Department</th>
+                <th>Phone</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {loadingPending ? (
+                <tr>
+                  <td colSpan="8" className="doctor-empty">
+                    Loading pending doctors...
+                  </td>
+                </tr>
+              ) : pendingDoctors.length > 0 ? (
+                pendingDoctors.map((doctor, index) => (
+                  <tr key={doctor.id}>
+                    <td>{index + 1}</td>
+                    <td>{doctor.full_name}</td>
+                    <td>{doctor.email || "-"}</td>
+                    <td>{doctor.specialization || "-"}</td>
+                    <td>{doctor.department || "-"}</td>
+                    <td>{doctor.phone || "-"}</td>
+
+                    <td>
+                      <span className="doctor-pending-status">
+                        Pending
+                      </span>
+                    </td>
+
+                    <td>
+                      <button
+                        type="button"
+                        className="doctor-submit"
+                        onClick={() => handleApprove(doctor.id)}
+                      >
+                        <CheckCircle size={16} />
+                        Approve
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan="8" className="doctor-empty">
+                    No pending doctors found.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* ================================= */}
       {/* REGISTER FORM */}
+      {/* ================================= */}
       <section className="doctor-form-card">
+
         <h2>
           <UserPlus size={21} />
           {editingId ? "Update Doctor" : "Register New Doctor"}
@@ -229,6 +395,7 @@ export default function DoctorPage() {
                 name="gender"
                 value={form.gender}
                 onChange={handleChange}
+                required
               >
                 <option value="">Select Gender</option>
                 <option value="Male">Male</option>
@@ -254,6 +421,7 @@ export default function DoctorPage() {
                 value={form.department}
                 onChange={handleChange}
                 placeholder="e.g. Cardiology"
+                required
               />
             </label>
 
@@ -264,6 +432,7 @@ export default function DoctorPage() {
                 value={form.phone}
                 onChange={handleChange}
                 placeholder="Phone number"
+                required
               />
             </label>
 
@@ -275,6 +444,7 @@ export default function DoctorPage() {
                 value={form.email}
                 onChange={handleChange}
                 placeholder="doctor@email.com"
+                required
               />
             </label>
 
@@ -285,11 +455,11 @@ export default function DoctorPage() {
                 value={form.address}
                 onChange={handleChange}
                 placeholder="Enter address"
+                required
               />
             </label>
 
           </div>
-
           <div className="doctor-form-actions">
             <button type="submit" className="doctor-submit">
               {editingId ? "Update Doctor" : "Register Doctor"}
@@ -311,10 +481,13 @@ export default function DoctorPage() {
         </form>
       </section>
 
-      {/* DOCTORS LIST */}
+      {/* ================================= */}
+      {/* APPROVED DOCTORS LIST */}
+      {/* ================================= */}
       <section className="doctor-list-card">
+
         <div className="doctor-list-heading">
-          <h2>Doctors List</h2>
+          <h2>Approved Doctors List</h2>
 
           <div className="doctor-search">
             <Search size={18} />
@@ -326,8 +499,10 @@ export default function DoctorPage() {
             />
           </div>
         </div>
+
         <div className="doctor-table-wrapper">
           <table className="doctor-table">
+
             <thead>
               <tr>
                 <th>#</th>
@@ -357,6 +532,7 @@ export default function DoctorPage() {
 
                     <td>
                       <div className="doctor-actions">
+
                         <button
                           type="button"
                           title="View"
@@ -381,6 +557,7 @@ export default function DoctorPage() {
                         >
                           <Trash2 size={17} />
                         </button>
+
                       </div>
                     </td>
                   </tr>
@@ -393,13 +570,17 @@ export default function DoctorPage() {
                 </tr>
               )}
             </tbody>
+
           </table>
         </div>
       </section>
 
+      {/* ================================= */}
       {/* DOCTOR DETAILS MODAL */}
+      {/* ================================= */}
       {selectedDoctor && (
         <div className="doctor-modal-overlay">
+
           <div className="doctor-modal">
 
             <button
@@ -411,7 +592,6 @@ export default function DoctorPage() {
             </button>
 
             <h2>Doctor Details</h2>
-
             {[
               ["Full Name", selectedDoctor.full_name],
               ["Gender", selectedDoctor.gender],
