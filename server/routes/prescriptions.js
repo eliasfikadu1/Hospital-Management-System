@@ -4,28 +4,46 @@ import { verifyToken } from "../middleware/auth.js";
 
 const router = express.Router();
 
-// GET ALL PRESCRIPTIONS
+// =====================================
+// GET PRESCRIPTIONS
+// =====================================
 router.get("/", verifyToken, async (req, res) => {
   try {
-    console.log("GET PRESCRIPTIONS ROUTE RUNNING");
-
     let sql;
     let params = [];
 
     if (req.user.role === "admin") {
       sql = `
-        SELECT *
-        FROM prescriptions
-        ORDER BY prescriptions_id ASC
+        SELECT pr.*,
+               p.full_name AS patient_name,
+               d.full_name AS doctor_name
+        FROM prescriptions pr
+        LEFT JOIN patients p ON pr.patient_id = p.id
+        LEFT JOIN doctors d ON pr.doctor_id = d.doctor_id
+        ORDER BY pr.prescriptions_id ASC
       `;
-
     } else if (req.user.role === "patient") {
       sql = `
-        SELECT pr.*
+        SELECT pr.*,
+               p.full_name AS patient_name,
+               d.full_name AS doctor_name
         FROM prescriptions pr
-        INNER JOIN patients p
-          ON pr.patient_id = p.id
+        INNER JOIN patients p ON pr.patient_id = p.id
+        LEFT JOIN doctors d ON pr.doctor_id = d.doctor_id
         WHERE p.user_id = ?
+        ORDER BY pr.prescriptions_id ASC
+      `;
+      params = [req.user.id];
+
+    } else if (req.user.role === "doctor") {
+      sql = `
+        SELECT pr.*,
+               p.full_name AS patient_name,
+               d.full_name AS doctor_name
+        FROM prescriptions pr
+        INNER JOIN doctors d ON pr.doctor_id = d.doctor_id
+        LEFT JOIN patients p ON pr.patient_id = p.id
+        WHERE d.user_id = ?
         ORDER BY pr.prescriptions_id ASC
       `;
       params = [req.user.id];
@@ -37,28 +55,21 @@ router.get("/", verifyToken, async (req, res) => {
     }
 
     const [rows] = await db.query(sql, params);
-
-    res.status(200).json(rows);
+    res.json(rows);
 
   } catch (error) {
-    console.error("GET ERROR:", error);
-
+    console.error("GET PRESCRIPTIONS ERROR:", error);
     res.status(500).json({
-      message: "Failed to fetch prescriptions",
-      error: error.message
+      message: "Failed to fetch prescriptions"
     });
   }
 });
-// ADD NEW PRESCRIPTION
+
+// =====================================
+// ADD PRESCRIPTION
+// =====================================
 router.post("/", verifyToken, async (req, res) => {
   try {
-    // ADMIN ONLY
-    if (req.user.role !== "admin") {
-      return res.status(403).json({
-        message: "Only admin can add prescriptions"
-      });
-    }
-
     const {
       patient_id,
       doctor_id,
@@ -69,7 +80,6 @@ router.post("/", verifyToken, async (req, res) => {
       instructions
     } = req.body;
 
-    // VALIDATION
     if (
       !patient_id ||
       !doctor_id ||
@@ -83,43 +93,52 @@ router.post("/", verifyToken, async (req, res) => {
       });
     }
 
-    // CHECK PATIENT
-    const [patient] = await db.query(
+    // Only admin and doctor can create prescriptions
+    if (!["admin", "doctor"].includes(req.user.role)) {
+      return res.status(403).json({
+        message: "Only admin or doctor can add prescriptions"
+      });
+    }
+
+    // Verify patient
+    const [patients] = await db.query(
       "SELECT id FROM patients WHERE id = ?",
       [patient_id]
     );
 
-    if (patient.length === 0) {
+    if (patients.length === 0) {
       return res.status(404).json({
         message: "Patient not found"
       });
     }
 
-    // CHECK DOCTOR
-    const [doctor] = await db.query(
-      "SELECT doctor_id FROM doctors WHERE doctor_id = ?",
+    // Verify doctor
+    const [doctors] = await db.query(
+      "SELECT doctor_id, user_id FROM doctors WHERE doctor_id = ?",
       [doctor_id]
     );
 
-    if (doctor.length === 0) {
+    if (doctors.length === 0) {
       return res.status(404).json({
         message: "Doctor not found"
       });
     }
 
-    // INSERT PRESCRIPTION
+    // A doctor can only create prescriptions under their own account
+    if (
+      req.user.role === "doctor" &&
+      String(doctors[0].user_id) !== String(req.user.id)
+    ) {
+      return res.status(403).json({
+        message: "You can only prescribe for your own doctor account"
+      });
+    }
+
     const [result] = await db.query(`
       INSERT INTO prescriptions
-      (
-        patient_id,
-        doctor_id,
-        medicine_name,
-        dosage,
-        frequency,
-        duration,
-        instructions
-      )
-      VALUES (?, ?, ?, ?, ?, ?, ?)`,
+       (patient_id, doctor_id, medicine_name, dosage,
+        frequency, duration, instructions)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
       [
         patient_id,
         doctor_id,
@@ -135,19 +154,19 @@ router.post("/", verifyToken, async (req, res) => {
       message: "Prescription added successfully",
       id: result.insertId
     });
-
-  } catch (error) {
-    console.error("POST PRESCRIPTION ERROR:", error);
-
+    } catch (error) {
+    console.error("ADD PRESCRIPTION ERROR:", error);
     res.status(500).json({
-      message: "Failed to add prescription",
-      error: error.message
+      message: "Failed to add prescription"
     });
   }
 });
+
+// =====================================
+// UPDATE PRESCRIPTION - ADMIN ONLY
+// =====================================
 router.put("/:id", verifyToken, async (req, res) => {
   try {
-    // ADMIN ONLY
     if (req.user.role !== "admin") {
       return res.status(403).json({
         message: "Only admin can update prescriptions"
@@ -179,39 +198,37 @@ router.put("/:id", verifyToken, async (req, res) => {
       });
     }
 
-    // CHECK PATIENT
-    const [patient] = await db.query(
+    const [patients] = await db.query(
       "SELECT id FROM patients WHERE id = ?",
       [patient_id]
     );
 
-    if (patient.length === 0) {
+    if (patients.length === 0) {
       return res.status(404).json({
         message: "Patient not found"
       });
     }
 
-    // CHECK DOCTOR
-    const [doctor] = await db.query(
+    const [doctors] = await db.query(
       "SELECT doctor_id FROM doctors WHERE doctor_id = ?",
       [doctor_id]
     );
 
-    if (doctor.length === 0) {
+    if (doctors.length === 0) {
       return res.status(404).json({
         message: "Doctor not found"
       });
     }
 
     const [result] = await db.query(`
-      UPDATE prescriptions
-       SET patient_id = ?,
-           doctor_id = ?,
-           medicine_name = ?,
-           dosage = ?,
-           frequency = ?,
-           duration = ?,
-           instructions = ?
+      UPDATE prescriptions SET
+        patient_id = ?,
+        doctor_id = ?,
+        medicine_name = ?,
+        dosage = ?,
+        frequency = ?,
+        duration = ?,
+        instructions = ?
        WHERE prescriptions_id = ?`,
       [
         patient_id,
@@ -237,28 +254,26 @@ router.put("/:id", verifyToken, async (req, res) => {
 
   } catch (error) {
     console.error("UPDATE PRESCRIPTION ERROR:", error);
-
     res.status(500).json({
-      message: "Failed to update prescription",
-      error: error.message
+      message: "Failed to update prescription"
     });
   }
 });
-// DELETE PRESCRIPTION
+
+// =====================================
+// DELETE PRESCRIPTION - ADMIN ONLY
+// =====================================
 router.delete("/:id", verifyToken, async (req, res) => {
   try {
-    // ADMIN ONLY
     if (req.user.role !== "admin") {
       return res.status(403).json({
         message: "Only admin can delete prescriptions"
       });
     }
 
-    const { id } = req.params;
-
     const [result] = await db.query(
       "DELETE FROM prescriptions WHERE prescriptions_id = ?",
-      [id]
+      [req.params.id]
     );
 
     if (result.affectedRows === 0) {
@@ -267,17 +282,16 @@ router.delete("/:id", verifyToken, async (req, res) => {
       });
     }
 
-    res.status(200).json({
+    res.json({
       message: "Prescription deleted successfully"
     });
 
   } catch (error) {
     console.error("DELETE PRESCRIPTION ERROR:", error);
-
     res.status(500).json({
-      message: "Failed to delete prescription",
-      error: error.message
+      message: "Failed to delete prescription"
     });
   }
 });
+
 export default router;
