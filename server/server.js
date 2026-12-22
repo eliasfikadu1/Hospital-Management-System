@@ -2,8 +2,8 @@ import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 
-import db from "./config/db.js";
 import apiRoutes from "./routes/api.js";
+import appointmentsRoutes from "./routes/appointments.js";
 import medicalRecordsRoutes from "./routes/medicalRecords.js";
 import prescriptionsRoutes from "./routes/prescriptions.js";
 import laboratoryRoutes from "./routes/laboratory.js";
@@ -11,13 +11,18 @@ import billingRoutes from "./routes/billing.js";
 import reportsRoutes from "./routes/reports.js";
 import authRoutes from "./routes/auth.js";
 import nursesRouter from "./routes/nurses.js";
-import { verifyToken } from "./middleware/auth.js";
 import patientsRoutes from "./routes/patients.js";
 import doctorsRouter from "./routes/doctors.js";
+
+import { verifyToken } from "./middleware/auth.js";
 
 dotenv.config();
 
 const app = express();
+
+// =====================================
+// MIDDLEWARE
+// =====================================
 
 app.use(cors({
   origin: [
@@ -25,276 +30,36 @@ app.use(cors({
     "https://hospital-management-system-six-sage.vercel.app"
   ]
 }));
+
 app.use(express.json());
+
+// =====================================
+// API ROUTES
+// =====================================
+
+app.use("/api/auth", authRoutes);
+app.use("/api/appointments", appointmentsRoutes);
 app.use("/api/medical-records", medicalRecordsRoutes);
 app.use("/api/prescriptions", prescriptionsRoutes);
 app.use("/api/laboratory", laboratoryRoutes);
 app.use("/api/billing", billingRoutes);
 app.use("/api/reports", reportsRoutes);
-app.use("/api/auth", authRoutes);
 app.use("/api/nurses", nursesRouter);
 app.use("/api/patients", patientsRoutes);
 app.use("/api/doctors", doctorsRouter);
 
-// Home route
+// =====================================
+// HOME ROUTE
+// =====================================
+
 app.get("/", (req, res) => {
   res.send("Hospital Management Backend is Running!");
 });
 
-// API test route
-app.use("/api", apiRoutes);
-
-// GET ALL APPOINTMENTS
-app.get("/api/appointments", verifyToken, async (req, res) => {
-  try {
-    let sql;
-    let params = [];
-
-    if (req.user.role === "admin") {
-      sql = `
-        SELECT a.*,
-          p.full_name AS patient_name,
-          d.full_name AS doctor_name
-        FROM appointments a
-        LEFT JOIN patients p ON a.patient_id = p.id
-        LEFT JOIN doctors d ON a.doctor_id = d.id
-        ORDER BY a.id ASC
-      `;
-    } else if (req.user.role === "patient") {
-      sql = `
-        SELECT a.*,
-          p.full_name AS patient_name,
-          d.full_name AS doctor_name
-        FROM appointments a
-        INNER JOIN patients p ON a.patient_id = p.id
-        LEFT JOIN doctors d ON a.doctor_id = d.id
-        WHERE p.user_id = ?
-        ORDER BY a.id ASC
-      `;
-      params = [req.user.id];
-    } else {
-      return res.status(403).json({
-        message: "Access denied"
-      });
-    }
-
-    const [results] = await db.query(sql, params);
-    res.json(results);
-
-  } catch (err) {
-    console.error("Appointments fetch error:", err);
-    res.status(500).json({
-      message: "Failed to fetch appointments"
-    });
-  }
-});
-// GET ALL APPOINTMENTS
-app.get("/api/appointments", async (req, res) => {
-  try{
-  const sql = `
-    SELECT a.*,
-      p.full_name AS patient_name,
-      d.full_name AS doctor_name
-    FROM appointments a
-    LEFT JOIN patients p ON a.patient_id = p.id
-    LEFT JOIN doctors d ON a.doctor_id = d.id
-    ORDER BY a.id ASC
-  `;
-const [results] = await db.query(sql);
-    res.json(results);
-
-  } catch (err) {
-    res.status(500).json({
-      message: "Failed to fetch appointments",
-      error: err.message
-    });
-  }
-});
-
-// ADD APPOINTMENT
-app.post("/api/appointments", verifyToken, async (req, res) => {
-  try {
-    if (req.user.role !== "admin") {
-      return res.status(403).json({
-        message: "Only admin can create appointments"
-      });
-    }
-
-    const {
-      patient_id,
-      doctor_id,
-      appointment_date,
-      appointment_time,
-      reason,
-      status
-    } = req.body;
-
-    if (!patient_id || !doctor_id || !appointment_date || !appointment_time) {
-      return res.status(400).json({
-        message: "Patient, doctor, date and time are required"
-      });
-    }
-
-    const [patient] = await db.query(
-      "SELECT id FROM patients WHERE id = ?",
-      [patient_id]
-    );
-
-    if (patient.length === 0) {
-      return res.status(404).json({
-        message: "Patient not found"
-      });
-    }
-
-    const [doctor] = await db.query(
-      "SELECT id FROM doctors WHERE id = ?",
-      [doctor_id]
-    );
-
-    if (doctor.length === 0) {
-      return res.status(404).json({
-        message: "Doctor not found"
-      });
-    }
-
-    const [result] = await db.query(`
-      INSERT INTO appointments
-      (patient_id, doctor_id, appointment_date,
-       appointment_time, reason, status)
-      VALUES (?, ?, ?, ?, ?, ?)`,
-      [
-        patient_id,
-        doctor_id,
-        appointment_date,
-        appointment_time,
-        reason || "",
-        status || "Pending"
-      ]
-    );
-
-    res.status(201).json({
-      message: "Appointment booked successfully",
-      id: result.insertId
-    });
-
-  } catch (err) {
-    console.error("Create appointment error:", err);
-    res.status(500).json({
-      message: "Failed to create appointment"
-    });
-  }
-});
-
-// UPDATE APPOINTMENT
-app.put("/api/appointments/:id", verifyToken, async (req, res) => {
-  try {
-    if (req.user.role !== "admin") {
-      return res.status(403).json({
-        message: "Only admin can update appointments"
-      });
-    }
-
-    const {
-      patient_id,
-      doctor_id,
-      appointment_date,
-      appointment_time,
-      reason,
-      status
-    } = req.body;
-
-    if (!patient_id || !doctor_id || !appointment_date || !appointment_time) {
-      return res.status(400).json({
-        message: "Patient, doctor, date and time are required"
-      });
-    }
-
-    const [patient] = await db.query(
-      "SELECT id FROM patients WHERE id = ?",
-      [patient_id]
-    );
-
-    if (patient.length === 0) {
-      return res.status(404).json({ message: "Patient not found" });
-    }
-
-    const [doctor] = await db.query(
-      "SELECT id FROM doctors WHERE id = ?",
-      [doctor_id]
-    );
-
-    if (doctor.length === 0) {
-      return res.status(404).json({ message: "Doctor not found" });
-    }
-
-    const [result] = await db.query(`
-      UPDATE appointments SET
-        patient_id = ?,
-        doctor_id = ?,
-        appointment_date = ?,
-        appointment_time = ?,
-        reason = ?,
-        status = ?
-       WHERE id = ?`,
-      [
-        patient_id,
-        doctor_id,
-        appointment_date,
-        appointment_time,
-        reason || "",
-        status || "Pending",
-        req.params.id
-      ]
-    );
-
-    if (result.affectedRows === 0) {
-      return res.status(404).json({
-        message: "Appointment not found"
-      });
-    }
-
-    res.json({ message: "Appointment updated successfully" });
-
-  } catch (err) {
-    console.error("Update appointment error:", err);
-    res.status(500).json({
-      message: "Failed to update appointment"
-    });
-  }
-});
-
-// DELETE APPOINTMENT
-app.delete("/api/appointments/:id", verifyToken, async (req, res) => {
-  try {
-    if (req.user.role !== "admin") {
-      return res.status(403).json({
-        message: "Only admin can delete appointments"
-      });
-    }
-
-    const [result] = await db.query(
-      "DELETE FROM appointments WHERE id = ?",
-      [req.params.id]
-    );
-
-    if (result.affectedRows === 0) {
-      return res.status(404).json({
-        message: "Appointment not found"
-      });
-    }
-
-    res.json({
-      message: "Appointment deleted successfully"
-    });
-
-  } catch (err) {
-    console.error("Delete appointment error:", err);
-    res.status(500).json({
-      message: "Failed to delete appointment"
-    });
-  }
-});
+// =====================================
 // DASHBOARD STATISTICS
+// =====================================
+
 app.get("/api/dashboard", verifyToken, async (req, res) => {
   try {
     if (req.user.role !== "admin") {
@@ -303,24 +68,37 @@ app.get("/api/dashboard", verifyToken, async (req, res) => {
       });
     }
 
-    const [rows] = await db.query(`
-      SELECT
-        (SELECT COUNT(*) FROM patients) AS totalPatients,
-        (SELECT COUNT(*) FROM doctors) AS totalDoctors,
-        (SELECT COUNT(*) FROM nurses) AS totalNurses,
-        (SELECT COUNT(*) FROM appointments) AS totalAppointments
-    `);
+    const [rows] = await import("./config/db.js").then(
+      (module) => module.default.query(`
+        SELECT
+          (SELECT COUNT(*) FROM patients) AS totalPatients,
+          (SELECT COUNT(*) FROM doctors) AS totalDoctors,
+          (SELECT COUNT(*) FROM nurses) AS totalNurses,
+          (SELECT COUNT(*) FROM appointments) AS totalAppointments
+      `)
+    );
 
     res.json(rows[0]);
 
-  } catch (err) {
-    console.error("Dashboard Error:", err);
+  } catch (error) {
+    console.error("Dashboard Error:", error);
 
     res.status(500).json({
       message: "Failed to fetch dashboard statistics"
     });
   }
 });
+
+// =====================================
+// API TEST ROUTE
+// =====================================
+
+app.use("/api", apiRoutes);
+
+// =====================================
+// SERVER
+// =====================================
+
 const PORT = process.env.PORT || 5000;
 
 app.listen(PORT, "0.0.0.0", () => {
