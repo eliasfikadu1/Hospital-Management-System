@@ -1,102 +1,126 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  UserPlus, Search, Edit, Trash2, Eye, X, ArrowLeft
+  UserPlus,
+  Search,
+  Edit,
+  Trash2,
+  Eye,
+  X,
+  ArrowLeft
 } from "lucide-react";
+
 import "./DoctorPage.css";
+
 const API_URL =
   "https://hospital-management-system-9s87.onrender.com/api/doctors";
+
+const getAuthHeaders = () => {
+  const token = localStorage.getItem("token");
+
+  return {
+    Authorization: `Bearer ${token}`,
+    "Content-Type": "application/json"
+  };
+};
 
 export default function DoctorPage() {
   const [doctors, setDoctors] = useState([]);
   const [search, setSearch] = useState("");
   const [editingId, setEditingId] = useState(null);
   const [selectedDoctor, setSelectedDoctor] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   const emptyForm = {
-  full_name: "",
-  gender: "",
-  specialization: "",
-  department: "",
-  phone: "",
-  email: "",
-  address: ""
-};
+    full_name: "",
+    gender: "",
+    specialization: "",
+    department: "",
+    phone: "",
+    email: "",
+    address: ""
+  };
 
-const [form, setForm] = useState(emptyForm);
+  const [form, setForm] = useState(emptyForm);
 
- const fetchDoctors = async () => {
-  try {
-    const response = await fetch(API_URL);
+  // FETCH DOCTORS
+  const fetchDoctors = async () => {
+    try {
+      setLoading(true);
 
-    if (!response.ok) {
-      throw new Error("Failed to load doctors");
+      const response = await fetch(API_URL, {
+        headers: getAuthHeaders()
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to load doctors");
+      }
+
+      setDoctors(Array.isArray(data) ? data : []);
+    } catch (error) {
+      console.error("Fetch Doctors Error:", error);
+      alert(error.message || "Doctors could not be loaded.");
+    } finally {
+      setLoading(false);
     }
+  };
 
-    const data = await response.json();
-    setDoctors(Array.isArray(data) ? data : []);
-
-  } catch (error) {
-    console.error("Fetch Doctors Error:", error);
-    alert("Doctors could not be loaded.");
-  }
-};
   useEffect(() => {
     fetchDoctors();
   }, []);
 
- const handleChange = (e) => {
-  setForm({
-    ...form,
-    [e.target.name]: e.target.value
-  });
-};
-const handleSubmit = async (e) => {
-  e.preventDefault();
+  // FORM INPUT CHANGE
+  const handleChange = (e) => {
+    const { name, value } = e.target;
 
-  try {
-    const url = editingId
-      ? `${API_URL}/${editingId}`
-      : API_URL;
+    setForm((previous) => ({
+      ...previous,
+      [name]: value
+    }));
+  };
 
-    const method = editingId ? "PUT" : "POST";
+  // REGISTER / UPDATE DOCTOR
+  const handleSubmit = async (e) => {
+    e.preventDefault();
 
-    const response = await fetch(url, {
-      method,
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify(form)
-    });
+    try {
+      const url = editingId
+        ? `${API_URL}/${editingId}`
+        : API_URL;
 
-    const contentType = response.headers.get("content-type");
+      const method = editingId ? "PUT" : "POST";
 
-    if (!contentType?.includes("application/json")) {
-      throw new Error("Backend did not return JSON");
+      const response = await fetch(url, {
+        method,
+        headers: getAuthHeaders(),
+        body: JSON.stringify(form)
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Operation failed");
+      }
+
+      alert(
+        editingId
+          ? "Doctor updated successfully!"
+          : "Doctor registered successfully!"
+      );
+
+      setForm(emptyForm);
+      setEditingId(null);
+
+      await fetchDoctors();
+    } catch (error) {
+      console.error("Submit Doctor Error:", error);
+      alert(error.message || "Server connection failed.");
     }
+  };
 
-    const result = await response.json();
-
-    if (!response.ok) {
-      alert(result.message || "Operation failed");
-      return;
-    }
-
-    alert(
-      editingId
-        ? "Doctor updated successfully!"
-        : "Doctor registered successfully!"
-    );
-
-    setForm(emptyForm);
-    setEditingId(null);
-    await fetchDoctors();
-
-  } catch (error) {
-    console.error("Submit Error:", error);
-    alert("Server connection failed.");
-  }
-};
+  // EDIT DOCTOR
   const handleEdit = (doctor) => {
     setForm({
       full_name: doctor.full_name || "",
@@ -109,30 +133,43 @@ const handleSubmit = async (e) => {
     });
 
     setEditingId(doctor.id);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth"
+    });
   };
 
+  // DELETE DOCTOR
   const handleDelete = async (id) => {
-    if (!window.confirm("Are you sure you want to delete this doctor?")) return;
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this doctor?"
+    );
+
+    if (!confirmed) return;
 
     try {
-   const response = await fetch(`${API_URL}/${id}`, {
-  method: "DELETE"
-});
+      const response = await fetch(`${API_URL}/${id}`, {
+        method: "DELETE",
+        headers: getAuthHeaders()
+      });
+
+      const data = await response.json();
 
       if (!response.ok) {
-        alert("Doctor could not be deleted.");
-        return;
+        throw new Error(data.message || "Delete failed");
       }
 
       alert("Doctor deleted successfully!");
-      fetchDoctors();
+
+      await fetchDoctors();
     } catch (error) {
-      console.error(error);
-      alert("Server connection failed.");
+      console.error("Delete Doctor Error:", error);
+      alert(error.message || "Could not delete doctor.");
     }
   };
 
+  // SEARCH
   const filteredDoctors = doctors.filter((doctor) =>
     [
       doctor.full_name,
@@ -140,17 +177,22 @@ const handleSubmit = async (e) => {
       doctor.department,
       doctor.phone
     ].some((value) =>
-      String(value || "").toLowerCase().includes(search.toLowerCase())
+      String(value || "")
+        .toLowerCase()
+        .includes(search.toLowerCase())
     )
   );
-
   return (
     <div className="doctor-page">
+
+      {/* HEADER */}
       <div className="doctor-header">
         <div>
           <Link to="/dashboard" className="doctor-back">
-            <ArrowLeft size={18} /> Back to Dashboard
+            <ArrowLeft size={18} />
+            Back to Dashboard
           </Link>
+
           <h1>Doctor Management</h1>
           <p>Register and manage hospital doctors</p>
         </div>
@@ -160,6 +202,7 @@ const handleSubmit = async (e) => {
         </div>
       </div>
 
+      {/* REGISTER FORM */}
       <section className="doctor-form-card">
         <h2>
           <UserPlus size={21} />
@@ -168,7 +211,8 @@ const handleSubmit = async (e) => {
 
         <form onSubmit={handleSubmit}>
           <div className="doctor-form-grid">
-          <label>
+
+            <label>
               Full Name *
               <input
                 name="full_name"
@@ -181,7 +225,11 @@ const handleSubmit = async (e) => {
 
             <label>
               Gender
-              <select name="gender" value={form.gender} onChange={handleChange}>
+              <select
+                name="gender"
+                value={form.gender}
+                onChange={handleChange}
+              >
                 <option value="">Select Gender</option>
                 <option value="Male">Male</option>
                 <option value="Female">Female</option>
@@ -239,6 +287,7 @@ const handleSubmit = async (e) => {
                 placeholder="Enter address"
               />
             </label>
+
           </div>
 
           <div className="doctor-form-actions">
@@ -262,12 +311,14 @@ const handleSubmit = async (e) => {
         </form>
       </section>
 
+      {/* DOCTORS LIST */}
       <section className="doctor-list-card">
         <div className="doctor-list-heading">
           <h2>Doctors List</h2>
 
           <div className="doctor-search">
             <Search size={18} />
+
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -275,7 +326,6 @@ const handleSubmit = async (e) => {
             />
           </div>
         </div>
-
         <div className="doctor-table-wrapper">
           <table className="doctor-table">
             <thead>
@@ -290,41 +340,52 @@ const handleSubmit = async (e) => {
             </thead>
 
             <tbody>
-              {filteredDoctors.map((doctor, index) => (
-                <tr key={doctor.id}>
-                  <td>{index + 1}</td>
-                  <td>{doctor.full_name}</td>
-                  <td>{doctor.specialization}</td>
-                  <td>{doctor.department || "-"}</td>
-                  <td>{doctor.phone || "-"}</td>
-                  <td>
-                    <div className="doctor-actions">
-                      <button
-                        title="View"
-                        onClick={() => setSelectedDoctor(doctor)}
-                      >
-                        <Eye size={17} />
-                      </button>
-                      <button
-                        title="Edit"
-                        onClick={() => handleEdit(doctor)}
-                      >
-                        <Edit size={17} />
-                      </button>
-
-                      <button
-                        title="Delete"
-                        className="doctor-delete"
-                        onClick={() => handleDelete(doctor.id)}
-                      >
-                        <Trash2 size={17} />
-                      </button>
-                    </div>
+              {loading ? (
+                <tr>
+                  <td colSpan="6" className="doctor-empty">
+                    Loading doctors...
                   </td>
                 </tr>
-              ))}
+              ) : filteredDoctors.length > 0 ? (
+                filteredDoctors.map((doctor, index) => (
+                  <tr key={doctor.id}>
+                    <td>{index + 1}</td>
+                    <td>{doctor.full_name}</td>
+                    <td>{doctor.specialization}</td>
+                    <td>{doctor.department || "-"}</td>
+                    <td>{doctor.phone || "-"}</td>
 
-              {filteredDoctors.length === 0 && (
+                    <td>
+                      <div className="doctor-actions">
+                        <button
+                          type="button"
+                          title="View"
+                          onClick={() => setSelectedDoctor(doctor)}
+                        >
+                          <Eye size={17} />
+                        </button>
+
+                        <button
+                          type="button"
+                          title="Edit"
+                          onClick={() => handleEdit(doctor)}
+                        >
+                          <Edit size={17} />
+                        </button>
+
+                        <button
+                          type="button"
+                          title="Delete"
+                          className="doctor-delete"
+                          onClick={() => handleDelete(doctor.id)}
+                        >
+                          <Trash2 size={17} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              ) : (
                 <tr>
                   <td colSpan="6" className="doctor-empty">
                     No doctors found.
@@ -336,10 +397,13 @@ const handleSubmit = async (e) => {
         </div>
       </section>
 
+      {/* DOCTOR DETAILS MODAL */}
       {selectedDoctor && (
         <div className="doctor-modal-overlay">
           <div className="doctor-modal">
+
             <button
+              type="button"
               className="doctor-modal-close"
               onClick={() => setSelectedDoctor(null)}
             >
@@ -361,9 +425,11 @@ const handleSubmit = async (e) => {
                 <strong>{label}:</strong> {value || "-"}
               </p>
             ))}
+
           </div>
         </div>
       )}
+
     </div>
   );
 }
