@@ -1,185 +1,363 @@
-import express from "express";
-import db from "../config/db.js";
-import { verifyToken } from "../middleware/auth.js";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import "./LaboratoryPage.css";
 
-const router = express.Router();
+const API_URL = "/api";
 
-// GET LABORATORY TESTS
-router.get("/", verifyToken, async (req, res) => {
+const emptyForm = {
+  patient_id: "",
+  test_name: "",
+  test_result: "",
+  test_status: "Pending",
+};
+
+function LaboratoryPage() {
+  const [patients, setPatients] = useState([]);
+  const [tests, setTests] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
+  const [form, setForm] = useState(emptyForm);
+
+  const token = localStorage.getItem("token");
+
+  let user = {};
   try {
-    let sql;
-    let params = [];
-
-    if (req.user.role === "admin") {
-      sql = `
-        SELECT
-          lt.*,
-          p.full_name AS patient_name
-        FROM laboratory_tests lt
-        JOIN patients p ON lt.patient_id = p.id
-        ORDER BY lt.id ASC
-      `;
-    } else if (req.user.role === "patient") {
-      sql = `
-        SELECT
-          lt.*,
-          p.full_name AS patient_name
-        FROM laboratory_tests lt
-        JOIN patients p ON lt.patient_id = p.id
-        WHERE p.user_id = ?
-        ORDER BY lt.id ASC
-      `;
-      params = [req.user.id];
-    } else {
-      return res.status(403).json({
-        message: "Access denied"
-      });
-    }
-
-    const [rows] = await db.query(sql, params);
-    res.json(rows);
-
-  } catch (error) {
-    console.error("Laboratory GET error:", error);
-    res.status(500).json({
-      message: "Failed to fetch laboratory tests"
-    });
+    user = JSON.parse(localStorage.getItem("user") || "{}");
+  } catch {
+    user = {};
   }
-});
 
-// ADD LABORATORY TEST - ADMIN ONLY
-router.post("/", verifyToken, async (req, res) => {
-  try {
-    if (req.user.role !== "admin") {
-      return res.status(403).json({
-        message: "Only admin can add laboratory tests"
-      });
+  const isAdmin = user.role === "admin";
+
+  const authHeaders = {
+    Authorization: `Bearer ${token}`,
+    "Content-Type": "application/json",
+  };
+
+  // LOAD LABORATORY TESTS
+  const fetchData = async () => {
+    if (!token) {
+      setMessage("Please login first.");
+      return;
     }
 
-    const {
-      patient_id,
-      test_name,
-      test_result,
-      test_status
-    } = req.body;
+    try {
+      setLoading(true);
 
-    if (!patient_id || !test_name) {
-      return res.status(400).json({
-        message: "Patient ID and test name are required"
+      const response = await fetch(`${API_URL}/laboratory`, {
+        headers: authHeaders,
       });
-    }
 
-    const [patient] = await db.query(
-      "SELECT id FROM patients WHERE id = ?",
-      [patient_id]
-    );
+      const data = await response.json();
 
-    if (patient.length === 0) {
-      return res.status(404).json({
-        message: "Patient not found"
-      });
-    }
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to load laboratory tests");
+      }
 
-    const [result] = await db.query(`
-      INSERT INTO laboratory_tests
-       (patient_id, test_name, test_result, test_status)
-       VALUES (?, ?, ?, ?)`,
-      [
-        patient_id,
-        test_name,
-        test_result ?? null,
-        test_status || "Pending"
-      ]
-    );
-
-    res.status(201).json({
-      message: "Laboratory test added successfully",
-      id: result.insertId
-    });
-
-  } catch (error) {
-    console.error("Laboratory POST error:", error);
-    res.status(500).json({
-      message: "Failed to add laboratory test"
-    });
-  }
-});
-
-// UPDATE LABORATORY TEST - ADMIN ONLY
-router.put("/:id", verifyToken, async (req, res) => {
-  try {
-    if (req.user.role !== "admin") {
-      return res.status(403).json({
-        message: "Only admin can update laboratory tests"
-      });
-    }
-
-    const { test_result, test_status } = req.body;
-
-    if (!test_status) {
-      return res.status(400).json({
-        message: "Test status is required"
-      });
-    }
-
-    const [result] = await db.query(`
-      UPDATE laboratory_tests
-       SET test_result = ?, test_status = ?
-       WHERE id = ?`,
-      [
-        test_result ?? null,
-        test_status,
-        req.params.id
-      ]
-    );
-
-    if (result.affectedRows === 0) {
-      return res.status(404).json({
-        message: "Laboratory test not found"
-      });
-    }
-
-    res.json({
-      message: "Laboratory test updated successfully"
-    });
-
-  } catch (error) {
-    console.error("Laboratory PUT error:", error);
-    res.status(500).json({
-      message: "Failed to update laboratory test"
-    });
-  }
-});
-
-// DELETE LABORATORY TEST - ADMIN ONLY
-router.delete("/:id", verifyToken, async (req, res) => {
-  try {
-    if (req.user.role !== "admin") {
-      return res.status(403).json({
-        message: "Only admin can delete laboratory tests"
-      });
-    }
-
-    const [result] = await db.query(
-      "DELETE FROM laboratory_tests WHERE id = ?",
-      [req.params.id]
-    );
-
-    if (result.affectedRows === 0) {
-      return res.status(404).json({
-        message: "Laboratory test not found"
-      });
-    }
-
-    res.json({
-      message: "Laboratory test deleted successfully"
-    });
+      setTests(Array.isArray(data) ? data : []);
     } catch (error) {
-    console.error("Laboratory DELETE error:", error);
-    res.status(500).json({
-      message: "Failed to delete laboratory test"
-    });
-  }
-});
+      console.error("Laboratory Loading Error:", error);
+      setMessage(error.message);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-export default router;
+  // LOAD PATIENTS - ADMIN ONLY
+  const fetchPatients = async () => {
+    if (!isAdmin) return;
+
+    try {
+      const response = await fetch(`${API_URL}/patients`, {
+        headers: authHeaders,
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to load patients");
+      }
+
+      setPatients(Array.isArray(data) ? data : []);
+    } catch (error) {
+      console.error("Patient Loading Error:", error);
+      setMessage(error.message);
+    }
+  };
+
+  useEffect(() => {
+    fetchData();
+    fetchPatients();
+  }, []);
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+
+    setForm((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
+
+  // ADD TEST - ADMIN ONLY
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    if (!isAdmin) {
+      setMessage("Only admin can add laboratory tests.");
+      return;
+    }
+
+    try {
+      const response = await fetch(`${API_URL}/laboratory`, {
+        method: "POST",
+        headers: authHeaders,
+        body: JSON.stringify({
+          ...form,
+          patient_id: Number(form.patient_id),
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to add test");
+      }
+
+      setMessage("Laboratory test added successfully!");
+      setForm(emptyForm);
+      await fetchData();
+    } catch (error) {
+      console.error("Add Laboratory Error:", error);
+      setMessage(error.message);
+    }
+  };
+
+  // UPDATE TEST - ADMIN ONLY
+  const handleUpdate = async (test) => {
+    if (!isAdmin) return;
+
+    const result = window.prompt(
+      "Enter Laboratory Test Result:",
+      test.test_result || ""
+    );
+
+    if (result === null) return;
+
+    try {
+      const response = await fetch(
+        `${API_URL}/laboratory/${test.id}`,
+        {
+          method: "PUT",
+          headers: authHeaders,
+          body: JSON.stringify({
+            test_result: result,
+            test_status: "Completed",
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Update failed");
+      }
+
+      setMessage("Test updated successfully!");
+      await fetchData();
+    } catch (error) {
+      console.error("Update Laboratory Error:", error);
+      setMessage(error.message);
+    }
+  };
+
+  // DELETE TEST - ADMIN ONLY
+  const handleDelete = async (id) => {
+    if (!isAdmin) return;
+
+    if (!window.confirm("Delete this laboratory test?")) return;
+    try {
+      const response = await fetch(`${API_URL}/laboratory/${id}`, {
+        method: "DELETE",
+        headers: authHeaders,
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Delete failed");
+      }
+
+      setMessage("Test deleted successfully!");
+      await fetchData();
+    } catch (error) {
+      console.error("Delete Laboratory Error:", error);
+      setMessage(error.message);
+    }
+  };
+
+  return (
+    <div className="laboratory-page">
+      <header className="laboratory-header">
+        <div>
+          <h1>Laboratory Management</h1>
+          <p>Manage patient laboratory tests and results</p>
+        </div>
+
+        <Link to="/dashboard" className="lab-back-btn">
+          Back to Dashboard
+        </Link>
+      </header>
+
+      {message && <div className="lab-message">{message}</div>}
+
+      {isAdmin && (
+        <section className="lab-card">
+          <h2>Add New Laboratory Test</h2>
+
+          <form onSubmit={handleSubmit}>
+            <div className="lab-form-grid">
+              <div>
+                <label>Select Patient</label>
+                <select
+                  name="patient_id"
+                  value={form.patient_id}
+                  onChange={handleChange}
+                  required
+                >
+                  <option value="">Choose Patient</option>
+
+                  {patients.map((patient) => {
+                    const id = patient.id ?? patient.patient_id;
+
+                    return (
+                      <option key={id} value={id}>
+                        {patient.full_name || patient.name} (ID: {id})
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+
+              <div>
+                <label>Test Name</label>
+                <input
+                  name="test_name"
+                  value={form.test_name}
+                  onChange={handleChange}
+                  placeholder="Enter test name"
+                  required
+                />
+              </div>
+
+              <div>
+                <label>Test Result</label>
+                <input
+                  name="test_result"
+                  value={form.test_result}
+                  onChange={handleChange}
+                  placeholder="Enter test result"
+                />
+              </div>
+
+              <div>
+                <label>Test Status</label>
+                <select
+                  name="test_status"
+                  value={form.test_status}
+                  onChange={handleChange}
+                >
+                  <option value="Pending">Pending</option>
+                  <option value="Completed">Completed</option>
+                </select>
+              </div>
+            </div>
+
+            <button type="submit" className="lab-save-btn">
+              Add Laboratory Test
+            </button>
+          </form>
+        </section>
+      )}
+
+      <section className="lab-card">
+        <h2>Laboratory Records ({tests.length})</h2>
+
+        {loading ? (
+          <p>Loading laboratory records...</p>
+        ) : (
+          <div className="lab-table-wrapper">
+            <table className="lab-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Patient</th>
+                  <th>Test Name</th>
+                  <th>Result</th>
+                  <th>Status</th>
+                  <th>Date</th>
+                  {isAdmin && <th>Actions</th>}
+                </tr>
+              </thead>
+
+              <tbody>
+                {tests.map((test) => (
+                  <tr key={test.id}>
+                    <td>{test.id}</td>
+                    <td>{test.patient_name || test.patient_id}</td>
+                    <td>{test.test_name}</td>
+                    <td>{test.test_result || "Not available"}</td>
+                    <td>
+                      <span
+                        className={
+                          test.test_status === "Completed"
+                            ? "lab-completed"
+                            : "lab-pending"
+                        }
+                      >
+                        {test.test_status}
+                      </span>
+                    </td>
+                    <td>
+                      {test.test_date
+                        ? new Date(test.test_date).toLocaleDateString()
+                        : "-"}
+                    </td>
+
+                    {isAdmin && (
+                      <td className="lab-actions">
+                        <button
+                          onClick={() => handleUpdate(test)}
+                          className="lab-edit-btn"
+                        >
+                          Update
+                        </button>
+
+                        <button
+                          onClick={() => handleDelete(test.id)}
+                          className="lab-delete-btn"
+                        >
+                          Delete
+                        </button>
+                      </td>
+                    )}
+                  </tr>
+                ))}
+
+                {tests.length === 0 && (
+                  <tr>
+                    <td colSpan={isAdmin ? 7 : 6}>
+                      No laboratory tests found.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+export default LaboratoryPage;
