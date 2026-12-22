@@ -10,17 +10,22 @@ import {
   EyeOff,
   ArrowRight,
   ShieldCheck,
+  Briefcase,
+  MapPin
 } from "lucide-react";
 
 import "./RegisterPage.css";
 
-const API_URL = "https://hospital-management-system-9s87.onrender.com/api/auth/register";
+const API_URL =
+  "https://hospital-management-system-9s87.onrender.com/api/auth/register";
 
 export default function RegisterPage() {
   const navigate = useNavigate();
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const [formData, setFormData] = useState({
     fullName: "",
@@ -30,22 +35,23 @@ export default function RegisterPage() {
     password: "",
     confirmPassword: "",
     role: "patient",
+    gender: "",
+    specialization: "",
+    department: "",
+    address: ""
   });
 
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-
-  // HANDLE INPUT CHANGES
   const handleChange = (e) => {
     const { name, value } = e.target;
 
     setFormData((prev) => ({
       ...prev,
-      [name]: value,
+      [name]: value
     }));
+
+    setError("");
   };
 
-  // REGISTER FUNCTION
   const handleRegister = async (e) => {
     e.preventDefault();
     setError("");
@@ -60,21 +66,47 @@ export default function RegisterPage() {
       return;
     }
 
+    // Professional information validation
+    if (formData.role !== "patient") {
+      if (
+        !formData.phone.trim() ||
+        !formData.gender ||
+        !formData.department.trim() ||
+        !formData.address.trim()
+      ) {
+        setError("Please complete your professional information");
+        return;
+      }
+
+      if (
+        formData.role === "doctor" &&
+        !formData.specialization.trim()
+      ) {
+        setError("Doctor specialization is required");
+        return;
+      }
+    }
+
     setLoading(true);
 
     try {
       const response = await fetch(API_URL, {
         method: "POST",
         headers: {
-          "Content-Type": "application/json",
+          "Content-Type": "application/json"
         },
         body: JSON.stringify({
-          full_name: formData.fullName,
-          username: formData.username,
-          email: formData.email,
+          full_name: formData.fullName.trim(),
+          username: formData.username.trim(),
+          email: formData.email.trim(),
           password: formData.password,
           role: formData.role,
-        }),
+          phone: formData.phone.trim(),
+          gender: formData.gender,
+          specialization: formData.specialization.trim(),
+          department: formData.department.trim(),
+          address: formData.address.trim()
+        })
       });
 
       const data = await response.json();
@@ -83,10 +115,12 @@ export default function RegisterPage() {
         throw new Error(data.message || "Registration failed");
       }
 
-      alert("Registration successful!");
+      alert(data.message || "Registration successful!");
+
       navigate("/login");
 
     } catch (err) {
+      console.error("Registration Error:", err);
       setError(err.message || "Unable to connect to server");
     } finally {
       setLoading(false);
@@ -136,7 +170,6 @@ export default function RegisterPage() {
           © 2026 HealthCare+. All Rights Reserved.
         </div>
       </div>
-
       {/* RIGHT SIDE */}
       <div className="register-right">
         <div className="register-card">
@@ -166,6 +199,7 @@ export default function RegisterPage() {
                 required
               />
             </div>
+
             {/* USERNAME */}
             <label>Username</label>
             <div className="register-input">
@@ -208,23 +242,91 @@ export default function RegisterPage() {
               />
             </div>
 
-           {/* ROLE */}
-<label>Select Role</label>
+            {/* ROLE */}
+            <label>Select Role</label>
+            <div className="register-input">
+              <User size={19} />
+              <select
+                name="role"
+                value={formData.role}
+                onChange={handleChange}
+                required
+              >
+                <option value="patient">Patient</option>
+                <option value="doctor">Doctor</option>
+                <option value="nurse">Nurse</option>
+              </select>
+            </div>
 
-<div className="register-input">
-  <User size={19} />
+            {/* PROFESSIONAL INFORMATION */}
+            {formData.role !== "patient" && (
+              <>
+                <h3 className="professional-title">
+                  Professional Information
+                </h3>
 
-  <select
-    name="role"
-    value={formData.role}
-    onChange={handleChange}
-    required
-  >
-    <option value="patient">Patient</option>
-    <option value="doctor">Doctor</option>
-    <option value="nurse">Nurse</option>
-  </select>
-</div>
+                {/* GENDER */}
+                <label>Gender *</label>
+                <div className="register-input">
+                  <User size={19} />
+                  <select
+                    name="gender"
+                    value={formData.gender}
+                    onChange={handleChange}
+                    required
+                  >
+                    <option value="">Select Gender</option>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                  </select>
+                </div>
+
+                {/* DOCTOR SPECIALIZATION */}
+                {formData.role === "doctor" && (
+                  <>
+                    <label>Specialization *</label>
+                    <div className="register-input">
+                      <Briefcase size={19} />
+                      <input
+                        type="text"
+                        name="specialization"
+                        placeholder="e.g. Cardiologist"
+                        value={formData.specialization}
+                        onChange={handleChange}
+                        required
+                      />
+                    </div>
+                  </>
+                )}
+                {/* DEPARTMENT */}
+                <label>Department *</label>
+                <div className="register-input">
+                  <Briefcase size={19} />
+                  <input
+                    type="text"
+                    name="department"
+                    placeholder="Enter department"
+                    value={formData.department}
+                    onChange={handleChange}
+                    required
+                  />
+                </div>
+
+                {/* ADDRESS */}
+                <label>Address *</label>
+                <div className="register-input">
+                  <MapPin size={19} />
+                  <input
+                    type="text"
+                    name="address"
+                    placeholder="Enter your address"
+                    value={formData.address}
+                    onChange={handleChange}
+                    required
+                  />
+                </div>
+              </>
+            )}
 
             {/* PASSWORD */}
             <label>Password</label>
@@ -279,24 +381,22 @@ export default function RegisterPage() {
               </button>
             </div>
 
-            {/* ERROR MESSAGE */}
+            {/* ERROR */}
             {error && (
               <p style={{ color: "red", marginTop: "10px" }}>
                 {error}
               </p>
             )}
 
-            {/* SUBMIT BUTTON */}
+            {/* SUBMIT */}
             <button
               type="submit"
               className="register-submit"
               disabled={loading}
             >
               {loading ? "Creating Account..." : "Create Account"}
-
               {!loading && <ArrowRight size={19} />}
             </button>
-            
 
           </form>
         </div>
