@@ -2,6 +2,14 @@ import { useEffect, useState } from "react";
 import "./MedicalRecordsPage.css";
 
 const API_URL = "/api";
+const getAuthHeaders = () => {
+  const token = localStorage.getItem("token");
+
+  return {
+    Authorization: `Bearer ${token}`,
+    "Content-Type": "application/json"
+  };
+};
 
 function MedicalRecordsPage() {
   const [records, setRecords] = useState([]);
@@ -24,35 +32,37 @@ function MedicalRecordsPage() {
 
   // LOAD DATA
   const loadData = async () => {
-    try {
-      setLoading(true);
+  try {
+    setLoading(true);
 
-      const [recordsRes, patientsRes, doctorsRes] =
-        await Promise.all([
-          fetch(`${API_URL}/medical-records`),
-          fetch(`${API_URL}/patients`),
-          fetch(`${API_URL}/doctors`)
-        ]);
+    const headers = getAuthHeaders();
 
-      if (!recordsRes.ok || !patientsRes.ok || !doctorsRes.ok) {
-        throw new Error("Failed to load data");
-      }
+    const [recordsRes, patientsRes, doctorsRes] =
+      await Promise.all([
+        fetch(`${API_URL}/medical-records`, { headers }),
+        fetch(`${API_URL}/patients`, { headers }),
+        fetch(`${API_URL}/doctors`, { headers })
+      ]);
 
-      const recordsData = await recordsRes.json();
-      const patientsData = await patientsRes.json();
-      const doctorsData = await doctorsRes.json();
-
-      setRecords(Array.isArray(recordsData) ? recordsData : []);
-      setPatients(Array.isArray(patientsData) ? patientsData : []);
-      setDoctors(Array.isArray(doctorsData) ? doctorsData : []);
-
-    } catch (error) {
-      console.error("Loading error:", error);
-      alert("Could not load medical records data.");
-    } finally {
-      setLoading(false);
+    if (!recordsRes.ok || !patientsRes.ok || !doctorsRes.ok) {
+      throw new Error("Failed to load data");
     }
-  };
+
+    const recordsData = await recordsRes.json();
+    const patientsData = await patientsRes.json();
+    const doctorsData = await doctorsRes.json();
+
+    setRecords(Array.isArray(recordsData) ? recordsData : []);
+    setPatients(Array.isArray(patientsData) ? patientsData : []);
+    setDoctors(Array.isArray(doctorsData) ? doctorsData : []);
+
+  } catch (error) {
+    console.error("Loading error:", error);
+    alert("Could not load medical records data.");
+  } finally {
+    setLoading(false);
+  }
+};
 
   useEffect(() => {
     loadData();
@@ -79,9 +89,7 @@ function MedicalRecordsPage() {
     try {
       const response = await fetch(url, {
         method: editingId ? "PUT" : "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
+       headers: getAuthHeaders(),
         body: JSON.stringify(form)
       });
 
@@ -130,31 +138,32 @@ function MedicalRecordsPage() {
 
   // DELETE RECORD
   const handleDelete = async (id) => {
-    if (!window.confirm("Are you sure you want to delete this record?")) {
-      return;
-    }
+  if (!window.confirm("Are you sure you want to delete this record?")) {
+    return;
+  }
 
-    try {
-      const response = await fetch(
-        `${API_URL}/medical-records/${id}`,
-        {
-          method: "DELETE"
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error("Delete failed");
+  try {
+    const response = await fetch(
+      `${API_URL}/medical-records/${id}`,
+      {
+        method: "DELETE",
+        headers: getAuthHeaders()
       }
+    );
 
-      alert("Record deleted successfully!");
-
-      await loadData();
-
-    } catch (error) {
-      console.error("Delete error:", error);
-      alert("Could not delete record.");
+    if (!response.ok) {
+      throw new Error("Delete failed");
     }
-  };
+
+    alert("Record deleted successfully!");
+
+    await loadData();
+
+  } catch (error) {
+    console.error("Delete error:", error);
+    alert("Could not delete record.");
+  }
+};
 
   // RESET FORM
   const resetForm = () => {
