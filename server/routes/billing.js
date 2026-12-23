@@ -4,7 +4,11 @@ import { verifyToken } from "../middleware/auth.js";
 
 const router = express.Router();
 
+// =====================================
 // GET BILLS
+// Admin: All bills
+// Patient: Own bills only
+// =====================================
 router.get("/", verifyToken, async (req, res) => {
   try {
     let sql;
@@ -32,66 +36,78 @@ router.get("/", verifyToken, async (req, res) => {
       params = [req.user.id];
     } else {
       return res.status(403).json({
-        message: "Access denied"
+        message: "Access denied. You cannot view bills.",
       });
     }
 
     const [rows] = await db.query(sql, params);
-    res.json(rows);
 
+    res.json(rows);
   } catch (error) {
     console.error("Get Bills Error:", error);
     res.status(500).json({
-      message: "Failed to fetch bills"
+      message: "Failed to fetch bills",
     });
   }
 });
 
+// =====================================
 // CREATE BILL - ADMIN ONLY
+// =====================================
 router.post("/", verifyToken, async (req, res) => {
   try {
     if (req.user.role !== "admin") {
       return res.status(403).json({
-        message: "Only admin can create bills"
+        message: "Only admin can create bills",
       });
     }
 
     const {
       patient_id,
-      doctor_fee,
-      laboratory_fee,
-      medicine_fee,
-      other_charges,
-      payment_method
+      doctor_fee = 0,
+      laboratory_fee = 0,
+      medicine_fee = 0,
+      other_charges = 0,
+      payment_method = "Cash",
     } = req.body;
 
-    if (!patient_id) {
+    if (!patient_id || !Number.isInteger(Number(patient_id)) || Number(patient_id) <= 0) {
       return res.status(400).json({
-        message: "Patient ID is required"
+        message: "Valid patient ID is required",
       });
     }
 
     const fees = [
-      doctor_fee ?? 0,
-      laboratory_fee ?? 0,
-      medicine_fee ?? 0,
-      other_charges ?? 0
+      doctor_fee,
+      laboratory_fee,
+      medicine_fee,
+      other_charges,
     ].map(Number);
 
-    if (fees.some(fee => !Number.isFinite(fee) || fee < 0)) {
+    if (
+      fees.some(
+        (fee) => !Number.isFinite(fee) || fee < 0
+      )
+    ) {
       return res.status(400).json({
-        message: "All fees must be valid non-negative numbers"
+        message: "All fees must be valid non-negative numbers",
+      });
+    }
+
+    if (!["Cash", "Bank"].includes(payment_method)) {
+      return res.status(400).json({
+        message: "Payment method must be Cash or Bank",
       });
     }
 
     const [patient] = await db.query(
       "SELECT id FROM patients WHERE id = ?",
-      [patient_id]
+      [Number(patient_id)]
     );
 
     if (patient.length === 0) {
       return res.status(404).json({
-        message: "Patient not found"
+        message: "Patient not found",
       });
     }
 
@@ -99,7 +115,7 @@ router.post("/", verifyToken, async (req, res) => {
       doctorFee,
       laboratoryFee,
       medicineFee,
-      otherCharges
+      otherCharges,
     ] = fees;
 
     const total =
@@ -109,109 +125,126 @@ router.post("/", verifyToken, async (req, res) => {
       otherCharges;
 
     const [result] = await db.query(`
-      INSERT INTO bills
-       (
-         patient_id,
-         doctor_fee,
-         laboratory_fee,
-         medicine_fee,
-         other_charges,
-         total_amount,
-         payment_method
-       )
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      
+        INSERT INTO bills (
+          patient_id,
+          doctor_fee,
+          laboratory_fee,
+          medicine_fee,
+          other_charges,
+          total_amount,
+          payment_method
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+      `,
       [
-        patient_id,
+        Number(patient_id),
         doctorFee,
         laboratoryFee,
         medicineFee,
         otherCharges,
         total,
-        payment_method || "Cash"
+        payment_method,
       ]
     );
 
     res.status(201).json({
       message: "Bill created successfully",
       billId: result.insertId,
-      total_amount: total
+      total_amount: total,
     });
-
   } catch (error) {
     console.error("Create Bill Error:", error);
     res.status(500).json({
-      message: "Failed to create bill"
+      message: "Failed to create bill",
     });
   }
 });
 
+// =====================================
 // UPDATE PAYMENT STATUS - ADMIN ONLY
+// =====================================
 router.put("/:id", verifyToken, async (req, res) => {
   try {
     if (req.user.role !== "admin") {
       return res.status(403).json({
-        message: "Only admin can update payment status"
+        message: "Only admin can update payment status",
       });
     }
 
+    const billId = Number(req.params.id);
     const { payment_status } = req.body;
-
-    if (!payment_status) {
+    if (!Number.isInteger(billId) || billId <= 0) {
       return res.status(400).json({
-        message: "Payment status is required"
+        message: "Invalid bill ID",
+      });
+    }
+
+    if (!["Pending", "Paid"].includes(payment_status)) {
+      return res.status(400).json({
+        message: "Payment status must be Pending or Paid",
       });
     }
 
     const [result] = await db.query(
       "UPDATE bills SET payment_status = ? WHERE id = ?",
-      [payment_status, req.params.id]
+      [payment_status, billId]
     );
 
     if (result.affectedRows === 0) {
       return res.status(404).json({
-        message: "Bill not found"
+        message: "Bill not found",
       });
     }
 
     res.json({
-      message: "Payment status updated successfully"
+      message: "Payment status updated successfully",
     });
-
   } catch (error) {
     console.error("Update Bill Error:", error);
     res.status(500).json({
-      message: "Failed to update payment status"
+      message: "Failed to update payment status",
     });
   }
 });
+
+// =====================================
 // DELETE BILL - ADMIN ONLY
+// =====================================
 router.delete("/:id", verifyToken, async (req, res) => {
   try {
     if (req.user.role !== "admin") {
       return res.status(403).json({
-        message: "Only admin can delete bills"
+        message: "Only admin can delete bills",
+      });
+    }
+
+    const billId = Number(req.params.id);
+
+    if (!Number.isInteger(billId) || billId <= 0) {
+      return res.status(400).json({
+        message: "Invalid bill ID",
       });
     }
 
     const [result] = await db.query(
       "DELETE FROM bills WHERE id = ?",
-      [req.params.id]
+      [billId]
     );
 
     if (result.affectedRows === 0) {
       return res.status(404).json({
-        message: "Bill not found"
+        message: "Bill not found",
       });
     }
 
     res.json({
-      message: "Bill deleted successfully"
+      message: "Bill deleted successfully",
     });
-
   } catch (error) {
     console.error("Delete Bill Error:", error);
     res.status(500).json({
-      message: "Failed to delete bill"
+      message: "Failed to delete bill",
     });
   }
 });

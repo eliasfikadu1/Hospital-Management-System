@@ -7,7 +7,7 @@ import {
   Receipt,
   DollarSign,
   CheckCircle,
-  Clock
+  Clock,
 } from "lucide-react";
 
 import "./ReportsPage.css";
@@ -19,22 +19,53 @@ function ReportsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    fetch(API_URL)
-      .then((res) => {
-        if (!res.ok) {
-          throw new Error("Failed to load reports");
-        }
-        return res.json();
-      })
-      .then((data) => {
-        setReports(data);
-        setLoading(false);
-      })
-      .catch((err) => {
-        setError(err.message);
-        setLoading(false);
+  const token = localStorage.getItem("token");
+
+  let user = {};
+  try {
+    user = JSON.parse(localStorage.getItem("user") || "{}");
+  } catch {
+    user = {};
+  }
+
+  const role = user.role;
+
+  // Fetch reports with authentication
+  const fetchReports = async () => {
+    if (!token) {
+      setError("Authentication token not found. Please login again.");
+      setLoading(false);
+      return;
+    }
+
+    try {
+      setLoading(true);
+      setError("");
+
+      const response = await fetch(API_URL, {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
       });
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to load reports.");
+      }
+
+      setReports(data);
+    } catch (err) {
+      setError(err.message || "Something went wrong.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchReports();
   }, []);
 
   if (loading) {
@@ -48,7 +79,18 @@ function ReportsPage() {
   if (error) {
     return (
       <div className="reports-error">
-        Error: {error}
+        <p>Error: {error}</p>
+        <button type="button" onClick={fetchReports}>
+          Try Again
+        </button>
+      </div>
+    );
+  }
+
+  if (!reports) {
+    return (
+      <div className="reports-message">
+        No report data available.
       </div>
     );
   }
@@ -56,75 +98,73 @@ function ReportsPage() {
   const stats = [
     {
       title: "Total Patients",
-      value: reports.totalPatients,
+      value: reports.totalPatients ?? 0,
       icon: <Users />,
-      color: "blue"
+      color: "blue",
     },
     {
       title: "Total Doctors",
-      value: reports.totalDoctors,
+      value: reports.totalDoctors ?? 0,
       icon: <Stethoscope />,
-      color: "green"
+      color: "green",
     },
     {
       title: "Total Nurses",
-      value: reports.totalNurses,
+      value: reports.totalNurses ?? 0,
       icon: <UserRound />,
-      color: "purple"
+      color: "purple",
     },
     {
       title: "Appointments",
-      value: reports.totalAppointments,
+      value: reports.totalAppointments ?? 0,
       icon: <CalendarDays />,
-      color: "orange"
+      color: "orange",
     },
     {
       title: "Total Bills",
-      value: reports.totalBills,
+      value: reports.totalBills ?? 0,
       icon: <Receipt />,
-      color: "pink"
+      color: "pink",
     },
     {
       title: "Total Revenue",
-      value: `${reports.totalRevenue} Birr`,
+      value: `${Number(reports.totalRevenue || 0).toLocaleString()} Birr`,
       icon: <DollarSign />,
-      color: "teal"
+      color: "teal",
     },
     {
       title: "Paid Amount",
-      value: `${reports.paidAmount} Birr`,
+      value: `${Number(reports.paidAmount || 0).toLocaleString()} Birr`,
       icon: <CheckCircle />,
-      color: "green"
+      color: "green",
     },
     {
       title: "Pending Amount",
-      value: `${reports.pendingAmount} Birr`,
+      value: `${Number(reports.pendingAmount || 0).toLocaleString()} Birr`,
       icon: <Clock />,
-      color: "orange"
-    }
+      color: "orange",
+    },
   ];
 
   return (
     <div className="reports-page">
-
       <div className="reports-header">
         <div>
           <h1>Reports & Analytics</h1>
+          <p>Hospital overview and financial statistics</p>
           <p>
-            Hospital overview and financial statistics
+            Logged in as: <strong>{role || "Unknown"}</strong>
           </p>
         </div>
 
-        <button onClick={() => window.location.reload()}>
+        <button type="button" onClick={fetchReports}>
           Refresh Reports
         </button>
       </div>
 
       <div className="reports-grid">
-
-        {stats.map((item, index) => (
-          <div className="report-card" key={index}>
-
+        {stats.map((item) => (
+          <div className="report-card" key={item.title}>
             <div className={`report-icon ${item.color}`}>
               {item.icon}
             </div>
@@ -133,37 +173,30 @@ function ReportsPage() {
               <p>{item.title}</p>
               <h2>{item.value}</h2>
             </div>
-
           </div>
         ))}
-
       </div>
 
       <div className="reports-bottom">
-
         <h2>Hospital Summary</h2>
 
         <p>
-          Total registered patients: {reports.totalPatients}
+          Total registered patients: {reports.totalPatients ?? 0}
+        </p>
+        <p>
+          Total medical staff:{" "}
+          {Number(reports.totalDoctors || 0) +
+            Number(reports.totalNurses || 0)}
         </p>
 
         <p>
-          Total medical staff: {
-            Number(reports.totalDoctors) +
-            Number(reports.totalNurses)
-          }
+          Total appointments: {reports.totalAppointments ?? 0}
         </p>
 
         <p>
-          Total appointments: {reports.totalAppointments}
+          Total bills generated: {reports.totalBills ?? 0}
         </p>
-
-        <p>
-          Total bills generated: {reports.totalBills}
-        </p>
-
       </div>
-
     </div>
   );
 }

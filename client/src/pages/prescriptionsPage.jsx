@@ -10,7 +10,7 @@ const emptyForm = {
   dosage: "",
   frequency: "",
   duration: "",
-  instructions: ""
+  instructions: "",
 };
 
 function PrescriptionsPage() {
@@ -19,122 +19,208 @@ function PrescriptionsPage() {
   const [doctors, setDoctors] = useState([]);
   const [form, setForm] = useState(emptyForm);
   const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
 
-  // HANDLE INPUT CHANGE
-  const handleChange = (e) => {
-    const { name, value } = e.target;
+  const token = localStorage.getItem("token");
 
-    setForm((prev) => ({
-      ...prev,
-      [name]: value
-    }));
+  let user = {};
+
+  try {
+    user = JSON.parse(localStorage.getItem("user") || "{}");
+  } catch {
+    user = {};
+  }
+
+  const isAdmin = user.role === "admin";
+  const isDoctor = user.role === "doctor";
+  const canAdd = isAdmin || isDoctor;
+
+  const authHeaders = {
+    Authorization: `Bearer ${token}`,
+    "Content-Type": "application/json",
   };
 
-  // LOAD ALL DATA
-  const loadData = async () => {
+  // LOAD PRESCRIPTIONS
+  const loadPrescriptions = async () => {
     try {
       setLoading(true);
 
-      const [paRes, dRes, pRes] = await Promise.all([
-        fetch(`${API_URL}/patients`),
-        fetch(`${API_URL}/doctors`),
-        fetch(`${API_URL}/prescriptions`)
-      ]);
+      const response = await fetch(`${API_URL}/prescriptions`, {
+        headers: authHeaders,
+      });
 
-      if (!paRes.ok || !dRes.ok || !pRes.ok) {
-        throw new Error("Failed to load API data");
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || "Failed to load prescriptions"
+        );
       }
 
-      const paData = await paRes.json();
-      const dData = await dRes.json();
-      const pData = await pRes.json();
-
-      console.log("PATIENTS:", paData);
-      console.log("DOCTORS:", dData);
-      console.log("PRESCRIPTIONS:", pData);
-
-      setPatients(Array.isArray(paData) ? paData : []);
-      setDoctors(Array.isArray(dData) ? dData : []);
-      setPrescriptions(Array.isArray(pData) ? pData : []);
-
+      setPrescriptions(Array.isArray(data) ? data : []);
     } catch (error) {
-      console.error("Loading Error:", error);
+      console.error("Prescription Loading Error:", error);
       alert(error.message);
     } finally {
       setLoading(false);
     }
   };
 
-  // LOAD DATA WHEN PAGE OPENS
+  // LOAD PATIENTS AND DOCTORS
+  const loadOptions = async () => {
+    if (!canAdd) return;
+
+    try {
+      const [patientRes, doctorRes] = await Promise.all([
+        fetch(`${API_URL}/patients`, {
+          headers: authHeaders,
+        }),
+        fetch(`${API_URL}/doctors`, {
+          headers: authHeaders,
+        }),
+      ]);
+
+      const patientData = await patientRes.json();
+      const doctorData = await doctorRes.json();
+
+      if (!patientRes.ok || !doctorRes.ok) {
+        throw new Error(
+          patientData.message ||
+          doctorData.message ||
+          "Failed to load patients or doctors"
+        );
+      }
+
+      const patientList = Array.isArray(patientData)
+        ? patientData
+        : [];
+
+      const doctorList = Array.isArray(doctorData)
+        ? doctorData
+        : [];
+
+      setPatients(patientList);
+      setDoctors(doctorList);
+
+      // AUTO SELECT LOGGED-IN DOCTOR
+      if (isDoctor) {
+        const myDoctor = doctorList.find(
+          (doctor) =>
+            String(doctor.user_id) === String(user.id)
+        );
+
+        if (myDoctor) {
+          setForm((prev) => ({
+            ...prev,
+            doctor_id: String(
+              myDoctor.doctor_id ?? myDoctor.id
+            ),
+          }));
+        }
+      }
+    } catch (error) {
+      console.error("Options Loading Error:", error);
+      alert(error.message);
+    }
+  };
+
+  // INITIAL LOAD
   useEffect(() => {
-    loadData();
+    if (!token) {
+      alert("Please login first.");
+      return;
+    }
+
+    loadPrescriptions();
+    loadOptions();
   }, []);
 
-  // SAVE PRESCRIPTION
+  // INPUT CHANGE
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+
+    setForm((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
+
+  // ADD PRESCRIPTION
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    if (!canAdd) {
+      alert("You are not allowed to add prescriptions.");
+      return;
+    }
+
+    if (!form.patient_id || !form.doctor_id) {
+      alert("Please select patient and doctor.");
+      return;
+    }
+
     try {
-      const response = await fetch(
-        `${API_URL}/prescriptions`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            ...form,
-            patient_id: Number(form.patient_id),
-            doctor_id: Number(form.doctor_id)
-          })
-        }
-      );
+      setSaving(true);
+
+      const response = await fetch(`${API_URL}/prescriptions`, {
+        method: "POST",
+        headers: authHeaders,
+        body: JSON.stringify({
+          ...form,
+          patient_id: Number(form.patient_id),
+          doctor_id: Number(form.doctor_id),
+        }),
+      });
 
       const data = await response.json();
 
       if (!response.ok) {
         throw new Error(
-          data.message || "Failed to save prescription"
+          data.message || "Failed to add prescription"
         );
       }
+      alert(data.message || "Prescription added successfully!");
 
-      alert("Prescription added successfully!");
+      setForm({
+        ...emptyForm,
+        doctor_id: isDoctor ? form.doctor_id : "",
+      });
 
-      setForm(emptyForm);
-      await loadData();
-
+      await loadPrescriptions();
     } catch (error) {
-      console.error("Save Error:", error);
+      console.error("Add Prescription Error:", error);
       alert(error.message);
+    } finally {
+      setSaving(false);
     }
   };
 
-  // DELETE PRESCRIPTION
+  // DELETE PRESCRIPTION - ADMIN ONLY
   const handleDelete = async (id) => {
+    if (!isAdmin) return;
+
     if (!window.confirm("Delete this prescription?")) return;
 
     try {
       const response = await fetch(
         `${API_URL}/prescriptions/${id}`,
         {
-          method: "DELETE"
+          method: "DELETE",
+          headers: authHeaders,
         }
       );
 
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(
-          data.message || "Delete failed"
-        );
+        throw new Error(data.message || "Delete failed");
       }
 
-      alert("Prescription deleted successfully!");
+      alert(data.message || "Prescription deleted successfully!");
 
-      await loadData();
-
+      await loadPrescriptions();
     } catch (error) {
-      console.error("Delete Error:", error);
+      console.error("Delete Prescription Error:", error);
       alert(error.message);
     }
   };
@@ -146,169 +232,181 @@ function PrescriptionsPage() {
       <p>Manage patient medicine prescriptions</p>
 
       {/* ADD PRESCRIPTION FORM */}
-
-      <form
-        className="prescription-form"
-        onSubmit={handleSubmit}
-      >
-        <h2>Add New Prescription</h2>
-
-        {/* PATIENT SELECT */}
-
-        <label>Patient</label>
-
-        <select
-          name="patient_id"
-          value={form.patient_id}
-          onChange={handleChange}
-          required
+      {canAdd && (
+        <form
+          className="prescription-form"
+          onSubmit={handleSubmit}
         >
-          <option value="">Select Patient</option>
+          <h2>Add New Prescription</h2>
 
-          {patients.map((p) => {
-            const id = p.patient_id ?? p.id;
+          <label>Patient</label>
 
-            return (
-              <option key={id} value={id}>
-                {p.full_name || p.name || `Patient ${id}`}
-              </option>
-            );
-          })}
-        </select>
+          <select
+            name="patient_id"
+            value={form.patient_id}
+            onChange={handleChange}
+            required
+          >
+            <option value="">Select Patient</option>
 
-        {/* DOCTOR SELECT */}
+            {patients.map((patient) => {
+              const id = patient.patient_id ?? patient.id;
 
-        <label>Doctor</label>
-        <select
-          name="doctor_id"
-          value={form.doctor_id}
-          onChange={handleChange}
-          required
-        >
-          <option value="">Select Doctor</option>
+              return (
+                <option key={id} value={id}>
+                  {patient.full_name ||
+                    patient.name ||
+                    `Patient ${id}`}
+                </option>
+              );
+            })}
+          </select>
 
-          {doctors.map((d) => {
-            const id = d.doctor_id ?? d.id;
+          <label>Doctor</label>
 
-            return (
-              <option key={id} value={id}>
-                {d.full_name || d.name || `Doctor ${id}`}
-              </option>
-            );
-          })}
-        </select>
+          <select
+            name="doctor_id"
+            value={form.doctor_id}
+            onChange={handleChange}
+            required
+            disabled={isDoctor}
+          >
+            <option value="">Select Doctor</option>
 
-        {/* MEDICINE DETAILS */}
+            {doctors.map((doctor) => {
+              const id = doctor.doctor_id ?? doctor.id;
 
-        <input
-          type="text"
-          name="medicine_name"
-          placeholder="Medicine Name"
-          value={form.medicine_name}
-          onChange={handleChange}
-          required
-        />
+              return (
+                <option key={id} value={id}>
+                  {doctor.full_name ||
+                    doctor.name ||
+                    `Doctor ${id}`}
+                </option>
+              );
+            })}
+          </select>
 
-        <input
-          type="text"
-          name="dosage"
-          placeholder="Dosage (e.g. 500mg)"
-          value={form.dosage}
-          onChange={handleChange}
-          required
-        />
+          <input
+            type="text"
+            name="medicine_name"
+            placeholder="Medicine Name"
+            value={form.medicine_name}
+            onChange={handleChange}
+            required
+          />
 
-        <input
-          type="text"
-          name="frequency"
-          placeholder="Frequency (e.g. 2 times daily)"
-          value={form.frequency}
-          onChange={handleChange}
-          required
-        />
+          <input
+            type="text"
+            name="dosage"
+            placeholder="Dosage (e.g. 500mg)"
+            value={form.dosage}
+            onChange={handleChange}
+            required
+          />
 
-        <input
-          type="text"
-          name="duration"
-          placeholder="Duration (e.g. 7 days)"
-          value={form.duration}
-          onChange={handleChange}
-          required
-        />
+          <input
+            type="text"
+            name="frequency"
+            placeholder="Frequency (e.g. 2 times daily)"
+            value={form.frequency}
+            onChange={handleChange}
+            required
+          />
 
-        <textarea
-          name="instructions"
-          placeholder="Instructions"
-          value={form.instructions}
-          onChange={handleChange}
-        />
+          <input
+            type="text"
+            name="duration"
+            placeholder="Duration (e.g. 7 days)"
+            value={form.duration}
+            onChange={handleChange}
+            required
+          />
 
-        <button type="submit">
-          Add Prescription
-        </button>
+          <textarea
+            name="instructions"
+            placeholder="Instructions"
+            value={form.instructions}
+            onChange={handleChange}
+          />
 
-      </form>
+          <button type="submit" disabled={saving}>
+            {saving ? "Saving..." : "Add Prescription"}
+          </button>
+        </form>
+      )}
 
       {/* PRESCRIPTION TABLE */}
-
       <div className="prescription-table">
 
         <h2>Prescription List</h2>
-
-        <table>
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Medicine</th>
-              <th>Dosage</th>
-              <th>Frequency</th>
-              <th>Duration</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-
-          <tbody>
-
-            {loading ? (
+        {loading ? (
+          <p>Loading prescriptions...</p>
+        ) : (
+          <table>
+            <thead>
               <tr>
-                <td colSpan="6">Loading...</td>
+                <th>ID</th>
+                <th>Patient</th>
+                <th>Doctor</th>
+                <th>Medicine</th>
+                <th>Dosage</th>
+                <th>Frequency</th>
+                <th>Duration</th>
+                {isAdmin && <th>Action</th>}
               </tr>
-            ) : prescriptions.length === 0 ? (
-              <tr>
-                <td colSpan="6">
-                  No prescriptions found
-                </td>
-              </tr>
-            ) : (
-              prescriptions.map((p) => {
-                const id = p.prescriptions_id ?? p.id;
+            </thead>
 
-                return (
-                  <tr key={id}>
-                    <td>{id}</td>
-                    <td>{p.medicine_name}</td>
-                    <td>{p.dosage}</td>
-                    <td>{p.frequency}</td>
-                    <td>{p.duration}</td>
-                    <td>
-                      <button
-                        type="button"
-                        className="delete-btn"
-                        onClick={() => handleDelete(id)}
-                      >
-                        Delete
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })
-            )}
+            <tbody>
+              {prescriptions.length === 0 ? (
+                <tr>
+                  <td colSpan={isAdmin ? 8 : 7}>
+                    No prescriptions found
+                  </td>
+                </tr>
+              ) : (
+                prescriptions.map((prescription) => {
+                  const id =
+                    prescription.prescriptions_id ??
+                    prescription.id;
 
-          </tbody>
-        </table>
+                  return (
+                    <tr key={id}>
+                      <td>{id}</td>
 
+                      <td>
+                        {prescription.patient_name ||
+                          prescription.patient_id}
+                      </td>
+
+                      <td>
+                        {prescription.doctor_name ||
+                          prescription.doctor_id}
+                      </td>
+
+                      <td>{prescription.medicine_name}</td>
+                      <td>{prescription.dosage}</td>
+                      <td>{prescription.frequency}</td>
+                      <td>{prescription.duration}</td>
+
+                      {isAdmin && (
+                        <td>
+                          <button
+                            type="button"
+                            className="delete-btn"
+                            onClick={() => handleDelete(id)}
+                          >
+                            Delete
+                          </button>
+                        </td>
+                      )}
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        )}
       </div>
-
     </div>
   );
 }
