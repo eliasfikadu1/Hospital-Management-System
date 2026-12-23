@@ -10,7 +10,7 @@ const router = express.Router();
 const adminOnly = (req, res, next) => {
   if (req.user.role !== "admin") {
     return res.status(403).json({
-      message: "Only admin can perform this action"
+      message: "Only admin can perform this action",
     });
   }
   next();
@@ -22,18 +22,31 @@ const adminOnly = (req, res, next) => {
 router.get("/", verifyToken, async (req, res) => {
   try {
     const [results] = await db.query(`
-      SELECT d.*, u.status, u.username
+      SELECT
+        d.id AS doctor_id,
+        d.id,
+        d.user_id,
+        d.full_name,
+        d.gender,
+        d.specialization,
+        d.department,
+        d.phone,
+        d.email,
+        d.address,
+        u.status,
+        u.username
       FROM doctors d
       LEFT JOIN users u ON d.user_id = u.id
-      WHERE u.status = 'approved'
+      WHERE u.role = 'doctor'
+      AND u.status = 'approved'
       ORDER BY d.id ASC
     `);
 
-    res.json(results);
+    res.status(200).json(results);
   } catch (err) {
     console.error("Get Doctors Error:", err);
     res.status(500).json({
-      message: "Failed to fetch doctors"
+      message: "Failed to fetch doctors",
     });
   }
 });
@@ -41,70 +54,60 @@ router.get("/", verifyToken, async (req, res) => {
 // =====================================
 // GET PENDING DOCTORS
 // =====================================
-router.get(
-  "/pending",
-  verifyToken,
-  adminOnly,
-  async (req, res) => {
-    try {
-      const [results] = await db.query(`
-        SELECT
-          d.*,
-          u.username,
-          u.email,
-          u.status
-        FROM doctors d
-        INNER JOIN users u ON d.user_id = u.id
-        WHERE u.role = 'doctor'
-        AND u.status = 'pending'
-        ORDER BY d.id DESC
-      `);
+router.get("/pending", verifyToken, adminOnly, async (req, res) => {
+  try {
+    const [results] = await db.query(`
+      SELECT
+        d.*,
+        u.username,
+        u.email AS user_email,
+        u.status
+      FROM doctors d
+      INNER JOIN users u ON d.user_id = u.id
+      WHERE u.role = 'doctor'
+      AND u.status = 'pending'
+      ORDER BY d.id ASC
+    `);
 
-      res.json(results);
-    } catch (err) {
-      console.error("Pending Doctors Error:", err);
-      res.status(500).json({
-        message: "Failed to fetch pending doctors"
-      });
-    }
+    res.json(results);
+  } catch (err) {
+    console.error("Pending Doctors Error:", err);
+    res.status(500).json({
+      message: "Failed to fetch pending doctors",
+    });
   }
-);
+});
 
 // =====================================
 // APPROVE DOCTOR
 // =====================================
-router.put(
-  "/:id/approve",
-  verifyToken,
-  adminOnly,
-  async (req, res) => {
-    try {
-      const [result] = await db.query(`
-        UPDATE users u
-        INNER JOIN doctors d ON d.user_id = u.id
-        SET u.status = 'approved'
-        WHERE d.id = ?
-        AND u.role = 'doctor'
-        AND u.status = 'pending'
-      , [req.params.id]`);
+router.put("/:id/approve", verifyToken, adminOnly, async (req, res) => {
+  try {
+    const [result] = await db.query(`
+      UPDATE users u
+      INNER JOIN doctors d ON d.user_id = u.id
+      SET u.status = 'approved'
+      WHERE d.id = ?
+      AND u.role = 'doctor'
+      AND u.status = 'pending'
+    `, [req.params.id]);
 
-      if (result.affectedRows === 0) {
-        return res.status(404).json({
-          message: "Pending doctor not found"
-        });
-      }
-
-      res.json({
-        message: "Doctor approved successfully"
-      });
-    } catch (err) {
-      console.error("Approve Doctor Error:", err);
-      res.status(500).json({
-        message: "Failed to approve doctor"
+    if (result.affectedRows === 0) {
+      return res.status(404).json({
+        message: "Pending doctor not found",
       });
     }
+
+    res.json({
+      message: "Doctor approved successfully",
+    });
+  } catch (err) {
+    console.error("Approve Doctor Error:", err);
+    res.status(500).json({
+      message: "Failed to approve doctor",
+    });
   }
-);
+});
 
 // =====================================
 // GET SINGLE DOCTOR
@@ -112,15 +115,18 @@ router.put(
 router.get("/:id", verifyToken, async (req, res) => {
   try {
     const [results] = await db.query(`
-      SELECT d.* FROM doctors d
-       LEFT JOIN users u ON d.user_id = u.id
-       WHERE d.id = ? AND u.status = 'approved',
-      [req.params.id]
-    `);
+      SELECT
+        d.*,
+        d.id AS doctor_id
+      FROM doctors d
+      INNER JOIN users u ON d.user_id = u.id
+      WHERE d.id = ?
+      AND u.status = 'approved'
+    `, [req.params.id]);
 
     if (results.length === 0) {
       return res.status(404).json({
-        message: "Doctor not found"
+        message: "Doctor not found",
       });
     }
 
@@ -128,7 +134,7 @@ router.get("/:id", verifyToken, async (req, res) => {
   } catch (err) {
     console.error("Get Single Doctor Error:", err);
     res.status(500).json({
-      message: "Failed to fetch doctor"
+      message: "Failed to fetch doctor",
     });
   }
 });
@@ -145,7 +151,7 @@ router.post("/", verifyToken, adminOnly, async (req, res) => {
       department,
       phone,
       email,
-      address
+      address,
     } = req.body;
 
     if (
@@ -158,32 +164,32 @@ router.post("/", verifyToken, adminOnly, async (req, res) => {
       !address
     ) {
       return res.status(400).json({
-        message: "All fields are required"
+        message: "All fields are required",
       });
     }
-
     const [result] = await db.query(`
       INSERT INTO doctors
       (full_name, gender, specialization, department,
        phone, email, address)
-      VALUES (?, ?, ?, ?, ?, ?, ?)`
-    , [
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `, [
       full_name,
       gender,
       specialization,
       department,
       phone,
       email,
-      address
+      address,
     ]);
+
     res.status(201).json({
       message: "Doctor added successfully",
-      doctorId: result.insertId
+      doctorId: result.insertId,
     });
   } catch (err) {
     console.error("Add Doctor Error:", err);
     res.status(500).json({
-      message: "Failed to add doctor"
+      message: "Failed to add doctor",
     });
   }
 });
@@ -200,7 +206,7 @@ router.put("/:id", verifyToken, adminOnly, async (req, res) => {
       department,
       phone,
       email,
-      address
+      address,
     } = req.body;
 
     if (
@@ -213,7 +219,7 @@ router.put("/:id", verifyToken, adminOnly, async (req, res) => {
       !address
     ) {
       return res.status(400).json({
-        message: "All fields are required"
+        message: "All fields are required",
       });
     }
 
@@ -235,22 +241,22 @@ router.put("/:id", verifyToken, adminOnly, async (req, res) => {
       phone,
       email,
       address,
-      req.params.id
+      req.params.id,
     ]);
 
     if (result.affectedRows === 0) {
       return res.status(404).json({
-        message: "Doctor not found"
+        message: "Doctor not found",
       });
     }
 
     res.json({
-      message: "Doctor updated successfully"
+      message: "Doctor updated successfully",
     });
   } catch (err) {
     console.error("Update Doctor Error:", err);
     res.status(500).json({
-      message: "Failed to update doctor"
+      message: "Failed to update doctor",
     });
   }
 });
@@ -267,17 +273,17 @@ router.delete("/:id", verifyToken, adminOnly, async (req, res) => {
 
     if (result.affectedRows === 0) {
       return res.status(404).json({
-        message: "Doctor not found"
+        message: "Doctor not found",
       });
     }
 
     res.json({
-      message: "Doctor deleted successfully"
+      message: "Doctor deleted successfully",
     });
   } catch (err) {
     console.error("Delete Doctor Error:", err);
     res.status(500).json({
-      message: "Failed to delete doctor"
+      message: "Failed to delete doctor",
     });
   }
 });
