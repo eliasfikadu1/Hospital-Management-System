@@ -37,56 +37,41 @@ export default function DoctorDashboard() {
     navigate("/login", { replace: true });
   };
 
-  if (!user) return <p>Loading Doctor Dashboard...</p>;
+  if (!user) {
+    return <p className="doctor-loading">Loading Doctor Dashboard...</p>;
+  }
 
   return (
-    <div className="min-h-screen bg-gray-100">
-      <header className="bg-blue-900 text-white p-5 flex justify-between items-center">
+    <div className="doctor-dashboard">
+      <header className="doctor-header">
         <div>
-          <h1 className="text-2xl font-bold">Hospital Management System</h1>
-          <p className="text-sm">Doctor Portal</p>
+          <h1>Hospital Management System</h1>
+          <p>Doctor Portal</p>
         </div>
 
-        <button
-          onClick={handleLogout}
-          className="bg-red-600 px-4 py-2 rounded-lg hover:bg-red-700"
-        >
+        <button className="doctor-logout" onClick={handleLogout}>
           Logout
         </button>
       </header>
 
-      <main className="max-w-6xl mx-auto p-6">
-        <h2 className="text-3xl font-bold text-gray-800">
-          Welcome, Dr. {user.full_name}
-        </h2>
+      <main className="doctor-main">
+        <h2>Welcome, Dr. {user.full_name}</h2>
+        <p>Welcome to your Doctor Dashboard.</p>
 
-        <p className="text-gray-600 mt-2">
-          Welcome to your Doctor Dashboard.
-        </p>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mt-8">
-          <Link
-            to="/doctor/patients"
-            className="bg-white p-6 rounded-xl shadow hover:shadow-lg"
-          >
-            <h3 className="text-xl font-bold text-blue-900">Patients</h3>
-            <p className="text-gray-600 mt-2">View patient information</p>
+        <div className="doctor-cards">
+          <Link to="/doctor/patients" className="doctor-card">
+            <h2>Patients</h2>
+            <p>View patient information</p>
           </Link>
 
-          <Link
-            to="/doctor/appointments"
-            className="bg-white p-6 rounded-xl shadow hover:shadow-lg"
-          >
-            <h3 className="text-xl font-bold text-blue-900">Appointments</h3>
-            <p className="text-gray-600 mt-2">Manage appointments</p>
+          <Link to="/doctor/appointments" className="doctor-card">
+            <h2>Appointments</h2>
+            <p>Manage appointments</p>
           </Link>
 
-          <Link
-            to="/doctor/medical-records"
-            className="bg-white p-6 rounded-xl shadow hover:shadow-lg"
-          >
-            <h3 className="text-xl font-bold text-blue-900">Medical Records</h3>
-            <p className="text-gray-600 mt-2">View medical records</p>
+          <Link to="/doctor/medical-records" className="doctor-card">
+            <h2>Medical Records</h2>
+            <p>View medical records</p>
           </Link>
         </div>
       </main>

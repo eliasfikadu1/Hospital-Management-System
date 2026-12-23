@@ -11,29 +11,26 @@ export default function PatientDashboard() {
   useEffect(() => {
     const fetchPatient = async () => {
       try {
-       const token = (localStorage.getItem("token") || "").trim();
-const user = JSON.parse(localStorage.getItem("user") || "null");
+        const token = (localStorage.getItem("token") || "").trim();
+        const user = JSON.parse(localStorage.getItem("user") || "null");
 
-if (!token || !user) {
-  navigate("/login");
-  return;
-}
+        if (!token || !user) {
+          navigate("/login", { replace: true });
+          return;
+        }
 
-if (user.role !== "patient") {
-  navigate("/unauthorized");
-  return;
-}
+        if (user.role?.toLowerCase() !== "patient") {
+          navigate("/unauthorized", { replace: true });
+          return;
+        }
 
-       const response = await fetch(
-  "https://hospital-management-system-9s87.onrender.com/api/patients",
-  {
-    method: "GET",
-    headers: new Headers({
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-    }),
-  }
-);
+        const response = await fetch("/api/patients", {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+        });
 
         const data = await response.json();
 
@@ -58,62 +55,50 @@ if (user.role !== "patient") {
     fetchPatient();
   }, [navigate]);
 
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    navigate("/login", { replace: true });
+  };
+
   if (loading) {
-    return <h2 style={{ textAlign: "center" }}>Loading Patient Data...</h2>;
+    return (
+      <div className="patient-page">
+        <p className="patient-message">Loading Patient Data...</p>
+      </div>
+    );
   }
 
   return (
-    <div style={{
-      minHeight: "100vh",
-      background: "#f0fdf4",
-      padding: "30px 15px",
-      fontFamily: "Arial, sans-serif"
-    }}>
-      <div style={{
-        maxWidth: "700px",
-        margin: "auto",
-        background: "white",
-        padding: "25px",
-        borderRadius: "12px",
-        boxShadow: "0 4px 15px rgba(0,0,0,0.1)"
-      }}>
-        <h1 style={{ color: "#166534", textAlign: "center" }}>
-          Patient Dashboard
-        </h1>
+    <div className="patient-page">
+      <header className="patient-header">
+        <div>
+          <h1>Hospital Management System</h1>
+          <p>Patient Portal</p>
+        </div>
+        <button className="back-btn" onClick={handleLogout}>
+          Logout
+        </button>
+      </header>
 
-        <p style={{ textAlign: "center", color: "#555" }}>
-          Welcome to Patient Portal
-        </p>
+      <main className="patient-card">
+        <h1>Patient Dashboard</h1>
+        <p>Welcome to Patient Portal</p>
 
-        {error && (
-          <p style={{ color: "red", textAlign: "center" }}>
-            {error}
-          </p>
-        )}
+        {error && <p className="patient-message">{error}</p>}
 
         {patient && (
-          <div style={{ marginTop: "25px" }}>
-            <h2 style={{ color: "#166534" }}>My Personal Information</h2>
-
+          <section className="patient-information">
+            <h2>My Personal Information</h2>
             <p><strong>Patient ID:</strong> {patient.id}</p>
             <p><strong>Full Name:</strong> {patient.full_name}</p>
             <p><strong>Gender:</strong> {patient.gender}</p>
             <p><strong>Age:</strong> {patient.age}</p>
             <p><strong>Phone:</strong> {patient.phone}</p>
             <p><strong>Address:</strong> {patient.address}</p>
-          </div>
+          </section>
         )}
-
-        <button
-          onClick={() => {
-            localStorage.removeItem("token");
-            localStorage.removeItem("user");
-            navigate("/login");
-          }}
-        >
-          Logout
-        </button>
-      </div>
+      </main>
     </div>
   );
 }
