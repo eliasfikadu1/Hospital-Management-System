@@ -1,118 +1,168 @@
+/* =====================================
+   DOCTOR DASHBOARD - NAVY & GOLD
+===================================== */
+
 .doctor-dashboard {
   min-height: 100vh;
-  background: #f1f5f9;
-  font-family: Arial, sans-serif;
+  background: #f4f5f7;
+  font-family: "Segoe UI", Arial, sans-serif;
+  color: #172033;
 }
 
+/* HEADER */
 .doctor-header {
-  background: #12346b;
-  color: white;
-  padding: 22px 6%;
+  background: linear-gradient(135deg, #101827, #172b46);
+  color: #ffffff;
+  padding: 24px 6%;
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
   gap: 15px;
-  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 5px 20px rgba(15, 23, 42, 0.15);
+  border-bottom: 3px solid #d4a943;
 }
 
 .doctor-header h1 {
-  font-size: 25px;
-  font-weight: 700;
+  font-size: 26px;
+  font-weight: 800;
   margin: 0;
+  letter-spacing: 0.4px;
 }
 
 .doctor-header p {
-  margin-top: 6px;
-  color: #cbdaf5;
+  margin-top: 7px;
+  color: #d6dbe4;
+  font-size: 14px;
 }
 
+/* LOGOUT BUTTON */
 .doctor-logout {
-  background: #dc2626;
-  color: white;
+  background: #d4a943;
+  color: #101827;
   border: none;
-  padding: 11px 22px;
+  padding: 12px 25px;
   border-radius: 8px;
   cursor: pointer;
-  font-weight: 600;
-  transition: 0.3s;
+  font-weight: 700;
+  transition: all 0.3s ease;
 }
 
 .doctor-logout:hover {
-  background: #b91c1c;
+  background: #edc76b;
   transform: translateY(-2px);
+  box-shadow: 0 5px 15px rgba(212, 169, 67, 0.25);
 }
 
+/* MAIN CONTENT */
 .doctor-main {
-  max-width: 1150px;
+  max-width: 1200px;
   margin: auto;
   padding: 45px 22px;
 }
 
 .doctor-main h2 {
   font-size: 30px;
-  color: #172554;
-  font-weight: 700;
+  color: #14243b;
+  font-weight: 800;
+  margin-bottom: 8px;
 }
 
 .doctor-welcome {
   color: #64748b;
   margin-top: 10px;
   font-size: 16px;
+  line-height: 1.7;
 }
 
+/* DASHBOARD CARDS */
 .doctor-cards {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 24px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 25px;
   margin-top: 35px;
 }
 
 .doctor-card {
   display: block;
-  background: white;
-  padding: 30px 25px;
-  border-radius: 14px;
+  background: #ffffff;
+  padding: 30px 26px;
+  border-radius: 15px;
   text-decoration: none;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-  transition: 0.3s;
+  border: 1px solid #e5e7eb;
+  border-top: 4px solid #d4a943;
+  box-shadow: 0 5px 18px rgba(15, 23, 42, 0.05);
+  transition: all 0.3s ease;
 }
 
 .doctor-card:hover {
   transform: translateY(-6px);
-  box-shadow: 0 12px 25px rgba(0, 0, 0, 0.1);
-  border-color: #2563eb;
+  box-shadow: 0 14px 30px rgba(15, 23, 42, 0.12);
+  border-top-color: #172b46;
 }
 
 .doctor-card h3 {
-  color: #12346b;
+  color: #172b46;
   font-size: 21px;
-  font-weight: 700;
+  font-weight: 800;
+  margin: 0;
 }
 
 .doctor-card p {
   color: #64748b;
   margin-top: 12px;
-  line-height: 1.6;
+  line-height: 1.7;
+  font-size: 14px;
 }
 
+/* LOADING */
 .doctor-loading {
-  padding: 40px;
+  padding: 45px 20px;
   text-align: center;
-  color: #12346b;
+  color: #172b46;
+  font-size: 16px;
+  font-weight: 600;
 }
 
-@media (max-width: 768px) {
+/* TABLET */
+@media (max-width: 900px) {
   .doctor-cards {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .doctor-main {
+    padding: 35px 20px;
+  }
+}
+
+/* MOBILE */
+@media (max-width: 600px) {
+  .doctor-header {
+    padding: 20px;
   }
 
   .doctor-header h1 {
-    font-size: 20px;
+    font-size: 21px;
+  }
+
+  .doctor-logout {
+    width: 100%;
+  }
+
+  .doctor-main {
+    padding: 30px 16px;
   }
 
   .doctor-main h2 {
     font-size: 24px;
+  }
+
+  .doctor-cards {
+    grid-template-columns: 1fr;
+    gap: 17px;
+  }
+
+  .doctor-card {
+    padding: 25px 20px;
   }
 }
