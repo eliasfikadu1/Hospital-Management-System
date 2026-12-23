@@ -1,132 +1,260 @@
-* {
-  box-sizing: border-box;
-}
+/* =====================================
+   PATIENT DASHBOARD - NAVY & GOLD
+===================================== */
 
-.patient-dashboard {
+.patient-page {
   min-height: 100vh;
   padding: 35px;
-  background: #f0fdf4;
-  font-family: Arial, sans-serif;
-  color: #1f2937;
+  background: #f4f5f7;
+  color: #172033;
+  font-family: "Segoe UI", Arial, sans-serif;
 }
 
+/* HEADER */
 .patient-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: white;
+  gap: 15px;
+  flex-wrap: wrap;
+  margin-bottom: 30px;
   padding: 25px 30px;
-  border-radius: 14px;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.06);
+  background: linear-gradient(135deg, #101827, #172b46);
+  border-bottom: 3px solid #d4a943;
+  border-radius: 13px;
+  box-shadow: 0 5px 20px rgba(15, 23, 42, 0.12);
 }
 
 .patient-header h1 {
-  color: #166534;
   margin: 0 0 8px;
+  color: #ffffff;
+  font-size: 27px;
+  font-weight: 800;
 }
 
 .patient-header p {
-  color: #64748b;
+  color: #d6dbe4;
   margin: 0;
+  font-size: 14px;
 }
 
-.patient-logout {
-  background: #dc2626;
-  color: white;
-  border: none;
+/* BACK BUTTON */
+.back-btn {
+  background: #d4a943;
+  color: #101827;
   padding: 12px 22px;
   border-radius: 8px;
-  cursor: pointer;
-  font-weight: bold;
+  text-decoration: none;
+  font-weight: 700;
+  transition: 0.3s ease;
 }
 
-.patient-logout:hover {
-  background: #b91c1c;
+.back-btn:hover {
+  background: #edc76b;
+  transform: translateY(-2px);
 }
 
-.patient-welcome {
-  margin-top: 25px;
-  padding: 30px;
-  border-radius: 14px;
-  background: #166534;
-  color: white;
-}
-
-.patient-welcome h2 {
-  margin-top: 0;
-  font-size: 25px;
-}
-
-.patient-info-card {
-  background: white;
-  margin-top: 25px;
-  padding: 30px;
-  border-radius: 14px;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.06);
-}
-
-.patient-info-card h2 {
-  color: #166534;
-  margin-top: 0;
+/* MAIN CARDS */
+.patient-card {
+  background: #ffffff;
+  padding: 28px;
   margin-bottom: 25px;
-  border-bottom: 2px solid #dcfce7;
-  padding-bottom: 15px;
+  border-radius: 14px;
+  border: 1px solid #e5e7eb;
+  border-top: 4px solid #d4a943;
+  box-shadow: 0 5px 18px rgba(15, 23, 42, 0.05);
 }
 
-.patient-info-grid {
+.patient-card h2 {
+  color: #172b46;
+  margin-top: 0;
+  margin-bottom: 22px;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+/* FORM GRID */
+.patient-form-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
 }
 
-.patient-info-item {
-  padding: 18px;
-  background: #f0fdf4;
-  border-radius: 10px;
-  border-left: 4px solid #16a34a;
+.patient-form-grid div {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
 }
 
-.patient-info-item span {
-  display: block;
-  color: #64748b;
+.patient-form-grid label {
+  font-weight: 700;
+  color: #334155;
   font-size: 14px;
-  margin-bottom: 8px;
 }
 
-.patient-info-item strong {
-  color: #166534;
-  font-size: 16px;
-  overflow-wrap: anywhere;
-}
-
-.patient-error {
-  margin-top: 20px;
-  padding: 15px;
-  background: #fee2e2;
-  color: #b91c1c;
+/* INPUTS */
+.patient-form-grid input,
+.patient-form-grid select,
+.patient-list-header input {
+  width: 100%;
+  padding: 13px 14px;
+  border: 1px solid #d5dce5;
   border-radius: 8px;
+  outline: none;
+  font-size: 14px;
+  background: #ffffff;
+  color: #172033;
+  transition: all 0.3s ease;
 }
 
+.patient-form-grid input:focus,
+.patient-form-grid select:focus,
+.patient-list-header input:focus {
+  border-color: #d4a943;
+  box-shadow: 0 0 0 3px rgba(212, 169, 67, 0.13);
+}
+
+.full-width {
+  grid-column: 1 / -1;
+}
+
+/* SAVE BUTTON */
+.save-patient-btn {
+  margin-top: 22px;
+  padding: 13px 27px;
+  border: none;
+  border-radius: 8px;
+  background: #172b46;
+  color: #ffffff;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.save-patient-btn:hover {
+  background: #d4a943;
+  color: #101827;
+  transform: translateY(-2px);
+  box-shadow: 0 5px 15px rgba(212, 169, 67, 0.2);
+}
+
+/* PATIENT LIST HEADER */
+.patient-list-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 22px;
+}
+
+.patient-list-header input {
+  max-width: 300px;
+}
+
+/* TABLE */
+.patient-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: 10px;
+}
+
+.patient-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 650px;
+  background: #ffffff;
+}
+
+.patient-table th,
+.patient-table td {
+  padding: 15px;
+  text-align: left;
+  border-bottom: 1px solid #e5e7eb;
+  font-size: 14px;
+}
+
+.patient-table th {
+  background: #172b46;
+  color: #f2d58c;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.patient-table tbody tr {
+  transition: background 0.2s ease;
+}
+
+.patient-table tbody tr:hover {
+  background: #fffaf0;
+}
+
+.patient-table td {
+  color: #475569;
+}
+
+/* SUCCESS MESSAGE */
+.patient-message {
+  padding: 14px 16px;
+  margin-bottom: 18px;
+  background: #e7f6ec;
+  color: #187343;
+  border-left: 4px solid #24945a;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+/* TABLET */
+@media (max-width: 900px) {
+  .patient-page {
+    padding: 22px;
+  }
+
+  .patient-card {
+    padding: 23px;
+  }
+}
+
+/* MOBILE */
 @media (max-width: 650px) {
-  .patient-dashboard {
-    padding: 15px;
+  .patient-page {
+    padding: 14px;
   }
 
   .patient-header {
-    padding: 20px;
-    gap: 15px;
-    flex-wrap: wrap;
+    padding: 22px 18px;
+    align-items: stretch;
+    flex-direction: column;
   }
 
   .patient-header h1 {
     font-size: 22px;
   }
 
-  .patient-info-grid {
+  .back-btn {
+    text-align: center;
+  }
+
+  .patient-card {
+    padding: 20px 16px;
+  }
+  .patient-form-grid {
     grid-template-columns: 1fr;
   }
 
-  .patient-info-card {
-    padding: 20px;
+  .full-width {
+    grid-column: auto;
+  }
+
+  .patient-list-header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .patient-list-header input {
+    max-width: 100%;
+  }
+
+  .save-patient-btn {
+    width: 100%;
   }
 }

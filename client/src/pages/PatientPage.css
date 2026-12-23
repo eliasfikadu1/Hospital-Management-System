@@ -1,260 +1,149 @@
-/* =====================================
-   PATIENT DASHBOARD - NAVY & GOLD
-===================================== */
-
 .patient-page {
   min-height: 100vh;
-  padding: 35px;
-  background: #f4f5f7;
-  color: #172033;
-  font-family: "Segoe UI", Arial, sans-serif;
+  padding: 30px;
+  background: #f3f7fc;
+  color: #17324d;
+  font-family: Arial, sans-serif;
 }
 
-/* HEADER */
 .patient-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 15px;
-  flex-wrap: wrap;
-  margin-bottom: 30px;
-  padding: 25px 30px;
-  background: linear-gradient(135deg, #101827, #172b46);
-  border-bottom: 3px solid #d4a943;
-  border-radius: 13px;
-  box-shadow: 0 5px 20px rgba(15, 23, 42, 0.12);
+  margin-bottom: 25px;
 }
 
 .patient-header h1 {
   margin: 0 0 8px;
-  color: #ffffff;
-  font-size: 27px;
-  font-weight: 800;
+  color: #123c69;
 }
 
 .patient-header p {
-  color: #d6dbe4;
-  margin: 0;
-  font-size: 14px;
+  color: #718096;
 }
 
-/* BACK BUTTON */
 .back-btn {
-  background: #d4a943;
-  color: #101827;
-  padding: 12px 22px;
+  background: #123c69;
+  color: white;
+  padding: 12px 18px;
   border-radius: 8px;
   text-decoration: none;
-  font-weight: 700;
-  transition: 0.3s ease;
 }
 
-.back-btn:hover {
-  background: #edc76b;
-  transform: translateY(-2px);
-}
-
-/* MAIN CARDS */
 .patient-card {
-  background: #ffffff;
-  padding: 28px;
+  background: white;
+  padding: 25px;
   margin-bottom: 25px;
-  border-radius: 14px;
-  border: 1px solid #e5e7eb;
-  border-top: 4px solid #d4a943;
-  box-shadow: 0 5px 18px rgba(15, 23, 42, 0.05);
+  border-radius: 12px;
+  box-shadow: 0 3px 15px #17324d12;
 }
 
 .patient-card h2 {
-  color: #172b46;
+  color: #123c69;
   margin-top: 0;
-  margin-bottom: 22px;
-  font-size: 22px;
-  font-weight: 800;
 }
 
-/* FORM GRID */
 .patient-form-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18px;
 }
 
 .patient-form-grid div {
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 8px;
 }
 
 .patient-form-grid label {
-  font-weight: 700;
-  color: #334155;
-  font-size: 14px;
+  font-weight: 600;
 }
 
-/* INPUTS */
 .patient-form-grid input,
 .patient-form-grid select,
 .patient-list-header input {
-  width: 100%;
-  padding: 13px 14px;
-  border: 1px solid #d5dce5;
-  border-radius: 8px;
+  padding: 12px;
+  border: 1px solid #d5dfeb;
+  border-radius: 7px;
   outline: none;
   font-size: 14px;
-  background: #ffffff;
-  color: #172033;
-  transition: all 0.3s ease;
 }
 
 .patient-form-grid input:focus,
-.patient-form-grid select:focus,
-.patient-list-header input:focus {
-  border-color: #d4a943;
-  box-shadow: 0 0 0 3px rgba(212, 169, 67, 0.13);
+.patient-form-grid select:focus {
+  border-color: #1685d1;
 }
 
 .full-width {
   grid-column: 1 / -1;
 }
 
-/* SAVE BUTTON */
 .save-patient-btn {
-  margin-top: 22px;
-  padding: 13px 27px;
+  margin-top: 20px;
+  padding: 13px 24px;
   border: none;
-  border-radius: 8px;
-  background: #172b46;
-  color: #ffffff;
-  font-weight: 700;
+  border-radius: 7px;
+  background: #087fce;
+  color: white;
+  font-weight: bold;
   cursor: pointer;
-  transition: all 0.3s ease;
 }
 
-.save-patient-btn:hover {
-  background: #d4a943;
-  color: #101827;
-  transform: translateY(-2px);
-  box-shadow: 0 5px 15px rgba(212, 169, 67, 0.2);
-}
-
-/* PATIENT LIST HEADER */
 .patient-list-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 18px;
-  margin-bottom: 22px;
+  gap: 15px;
+  margin-bottom: 20px;
 }
 
-.patient-list-header input {
-  max-width: 300px;
-}
-
-/* TABLE */
 .patient-table-wrapper {
-  width: 100%;
   overflow-x: auto;
-  border-radius: 10px;
 }
 
 .patient-table {
   width: 100%;
   border-collapse: collapse;
   min-width: 650px;
-  background: #ffffff;
 }
 
 .patient-table th,
 .patient-table td {
-  padding: 15px;
+  padding: 14px;
   text-align: left;
-  border-bottom: 1px solid #e5e7eb;
-  font-size: 14px;
+  border-bottom: 1px solid #e5edf5;
 }
 
 .patient-table th {
-  background: #172b46;
-  color: #f2d58c;
-  font-weight: 700;
-  white-space: nowrap;
+  background: #eaf3fc;
+  color: #123c69;
 }
 
-.patient-table tbody tr {
-  transition: background 0.2s ease;
-}
-
-.patient-table tbody tr:hover {
-  background: #fffaf0;
-}
-
-.patient-table td {
-  color: #475569;
-}
-
-/* SUCCESS MESSAGE */
 .patient-message {
-  padding: 14px 16px;
-  margin-bottom: 18px;
-  background: #e7f6ec;
+  padding: 12px;
+  margin-bottom: 15px;
+  background: #e4f7ec;
   color: #187343;
-  border-left: 4px solid #24945a;
-  border-radius: 8px;
-  font-weight: 600;
+  border-radius: 7px;
 }
 
-/* TABLET */
-@media (max-width: 900px) {
-  .patient-page {
-    padding: 22px;
-  }
-
-  .patient-card {
-    padding: 23px;
-  }
-}
-
-/* MOBILE */
 @media (max-width: 650px) {
   .patient-page {
-    padding: 14px;
+    padding: 15px;
   }
 
-  .patient-header {
-    padding: 22px 18px;
+  .patient-header,
+  .patient-list-header {
     align-items: stretch;
     flex-direction: column;
   }
 
-  .patient-header h1 {
-    font-size: 22px;
-  }
-
-  .back-btn {
-    text-align: center;
-  }
-
-  .patient-card {
-    padding: 20px 16px;
-  }
   .patient-form-grid {
     grid-template-columns: 1fr;
   }
 
   .full-width {
     grid-column: auto;
-  }
-
-  .patient-list-header {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .patient-list-header input {
-    max-width: 100%;
-  }
-
-  .save-patient-btn {
-    width: 100%;
   }
 }
