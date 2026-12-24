@@ -69,7 +69,7 @@ export default function DoctorDashboard() {
             <p>Manage appointments</p>
           </Link>
 
-          <Link to="/doctor/medical-records" className="doctor-card">
+          <Link to="/doctor/medicalrecords" className="doctor-card">
             <h2>Medical Records</h2>
             <p>View medical records</p>
           </Link>
