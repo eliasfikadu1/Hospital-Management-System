@@ -37,6 +37,21 @@ router.get("/", verifyToken, async (req, res) => {
 
       params = [req.user.id];
 
+    } else if (req.user.role === "doctor") {
+      sql = `
+        SELECT
+          mr.*,
+          p.full_name AS patient_name,
+          d.full_name AS doctor_name
+        FROM medical_records mr
+        INNER JOIN doctors d ON mr.doctor_id = d.id
+        LEFT JOIN patients p ON mr.patient_id = p.id
+        WHERE d.user_id = ?
+        ORDER BY mr.id ASC
+      `;
+
+      params = [req.user.id];
+
     } else {
       return res.status(403).json({
         message: "Access denied"
@@ -51,7 +66,7 @@ router.get("/", verifyToken, async (req, res) => {
     console.error("MEDICAL RECORDS ERROR:", err);
 
     res.status(500).json({
-      message: "Failed to fetch medical records",
+      message: "Failed to fetch medical records"
     });
   }
 });
